@@ -24,8 +24,10 @@ def load_corpus(corpus_path: str):
     Returns:
         Documents in file order, blank lines skipped.
     """
+    # datasets.load_dataset writes an arrow cache past the disk quota
+    # file order kept so corpus[doc_id] matches the index row
     corpus = []
-    with open(corpus_path, "r") as f:
+    with open(corpus_path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if line:
