@@ -16,12 +16,20 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 def load_corpus(corpus_path: str):
-    corpus = datasets.load_dataset(
-        'json', 
-        data_files=corpus_path,
-        split="train",
-        num_proc=4
-    )
+    """Load the JSONL corpus into a list of dicts.
+
+    Args:
+        corpus_path: JSONL file with one document per line.
+
+    Returns:
+        Documents in file order, blank lines skipped.
+    """
+    corpus = []
+    with open(corpus_path, "r") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                corpus.append(json.loads(line))
     return corpus
 
 def read_jsonl(file_path):
