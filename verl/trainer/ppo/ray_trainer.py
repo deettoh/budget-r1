@@ -102,7 +102,7 @@ class ResourcePoolManager:
 import torch
 from verl.utils.torch_functional import masked_mean
 
-# ces alone can pick degenerate ckpts (ttc masks f1)
+# a non-F1 best update needs val F1 >= this fraction of the baseline
 BEST_CES_F1_GUARD_RATIO = 0.9
 
 
@@ -550,7 +550,7 @@ class RayPPOTrainer(object):
 
         reward_tensor_lst = []
         data_source_lst = []
-        # RewardManager resets last_metrics each call, so accumulate per-batch
+        # RewardManager resets last_metrics, so accumulate here
         val_per_sample = []
 
         gen_config = GenerationConfig(
@@ -604,7 +604,7 @@ class RayPPOTrainer(object):
                     "eos_token_id": self.tokenizer.eos_token_id,
                     "pad_token_id": self.tokenizer.pad_token_id,
                     "recompute_log_prob": False,
-                    # val_do_sample switches greedy val to sampling for diagnostics
+                    # val_do_sample=true enables diagnostic sampling
                     "do_sample": bool(
                         self.config.trainer.get("val_do_sample", False)
                     ),
@@ -652,7 +652,7 @@ class RayPPOTrainer(object):
                     "eos_token_id": self.tokenizer.eos_token_id,
                     "pad_token_id": self.tokenizer.pad_token_id,
                     "recompute_log_prob": False,
-                    # val_do_sample switches greedy val to sampling for diagnostics
+                    # val_do_sample=true enables diagnostic sampling
                     "do_sample": bool(
                         self.config.trainer.get("val_do_sample", False)
                     ),
@@ -777,7 +777,6 @@ class RayPPOTrainer(object):
                         float(np.mean(bucket["budget_calibration"]))
                     )
 
-        # val_only dumps per-sample metrics, gated so training is identical
         if self.config.trainer.get("val_only", False) and per_sample:
             import json
             import os
@@ -915,12 +914,12 @@ class RayPPOTrainer(object):
     def _best_metric_key(self):
         """Return the higher-is-better best-checkpoint metric.
 
-        calibration -> budget_calibration, cost on -> ces, else f1.
+        Returns:
+            val/budget_calibration/all when trainer.best_by_calibration
+            is set, else val/f1/all.
         """
         if self.config.trainer.get("best_by_calibration", False):
             return "val/budget_calibration/all"
-        if getattr(self.config.cost_reward, "enabled", False):
-            return "val/ces/all"
         return "val/f1/all"
 
     def _budget_digit_token_ids(self):
@@ -1264,7 +1263,7 @@ class RayPPOTrainer(object):
                         )
                         batch = batch.union(final_gen_batch_output)
 
-                    # budget-CE targets ride the tensor batch to survive the reorder
+                    # tensor-batch CE targets stay aligned on reorder
                     self._attach_budget_ce_targets(batch)
 
                     ####################
@@ -1308,7 +1307,7 @@ class RayPPOTrainer(object):
                             reward_tensor = self.rm_wg.compute_rm_score(batch)
                             batch = batch.union(reward_tensor)
 
-                        # gamma-curriculum, reward manager zeroes unused-budget gamma
+                        # RewardManager zeroes gamma while forcing
                         batch.meta_info["force_active"] = force_active
                         # we combine with rule-based rm
                         reward_tensor = self.reward_fn(batch)
@@ -1407,7 +1406,7 @@ class RayPPOTrainer(object):
                         pprint(f"Final validation metrics: {val_metrics}")
                         logger.log(data=val_metrics, step=self.global_steps)
                         self._maybe_save_best_checkpoint(val_metrics)
-                    # increment runs before this check, so save misses final weights
+                    # global_steps is already incremented, hence the - 1
                     if (
                         self.config.trainer.save_freq > 0
                         and (self.global_steps - 1)
