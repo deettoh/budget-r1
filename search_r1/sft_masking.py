@@ -1,9 +1,4 @@
-"""Loss-mask helpers for SFT self-distillation.
-
-Search-R1 never trains on retrieved tokens. Mask every
-<information>..</information> span so SFT matches the RL info_mask
-gradient rule.
-"""
+"""Loss-mask helpers for SFT self-distillation."""
 
 from typing import Sequence
 
@@ -22,6 +17,7 @@ def find_subsequence(
     return -1
 
 
+# Search-R1 doesn't train on retrieved tokens
 def information_span_flags(
     token_ids: Sequence[int],
     open_ids: Sequence[int],
@@ -29,9 +25,14 @@ def information_span_flags(
 ) -> list[int]:
     """Return per-token keep flags (1 keep, 0 mask) over token_ids.
 
-    Zeroes every <information>..</information> span inclusive of both
-    markers. An unclosed open masks through the end. open_ids and
-    close_ids are the tokenizer encodings of the two markers.
+    Args:
+        token_ids: Tokenized sequence to scan.
+        open_ids: Tokenizer encoding of the <information> marker.
+        close_ids: Tokenizer encoding of the </information> marker.
+
+    Returns:
+        One flag per token, zeroed across every span inclusive of both
+        markers. An unclosed span extends to the end of token_ids.
     """
     keep = [1] * len(token_ids)
     open_ids = list(open_ids)
@@ -60,9 +61,16 @@ def build_loss_mask(
 ) -> list[int]:
     """Return the SFT loss mask aligned for next-token prediction.
 
-    Shifted back one position so mask[t] grades the token at t+1,
-    matching _compute_loss slicing. response_info_keep zeroes response
-    tokens inside <information> spans.
+    Args:
+        prompt_length: Token count of the prompt segment.
+        response_length: Token count of the response segment.
+        size: Full sequence length of the mask.
+        response_info_keep: Per-response-token keep flags, 0 inside
+            <information> spans.
+
+    Returns:
+        The mask shifted back one position so mask[t] grades the token
+        at t+1, matching _compute_loss slicing.
     """
     mask = [0] * size
     start = max(prompt_length - 1, 0)

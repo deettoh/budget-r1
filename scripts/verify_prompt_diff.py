@@ -1,9 +1,4 @@
-"""Confirm two RL budget parquets differ only in the prompt wording.
-
-Guards the budget-first CE ablation, which trains the v7 recipe on the
-v6 parquet. Rows compare position-aligned, valid because both were
-built with the same sources, cap and seed.
-"""
+"""Confirm two RL budget parquets differ only in prompt wording."""
 
 import sys
 
@@ -21,10 +16,12 @@ if len(a) != len(b):
 
 
 def question_of(row):
+    """Return the question text carried by a prompt row."""
     return row["prompt"][0]["content"].split("Question:")[-1].strip()
 
 
 def gold_of(row):
+    """Return the gold budget stored in a row's extra_info."""
     return int(row["extra_info"]["gold_budget"])
 
 

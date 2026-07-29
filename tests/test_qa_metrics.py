@@ -1,8 +1,4 @@
-"""Unit tests for verl.utils.reward_score.qa_metrics.
-
-Covers EM, token-level F1, and CES. MRC and TTC are plain aggregates
-with no logic to unit-test here.
-"""
+"""Unit tests for verl.utils.reward_score.qa_metrics."""
 
 from __future__ import annotations
 
@@ -25,8 +21,7 @@ _PROMPT_EXAMPLE = "<answer> Beijing </answer>"
 
 
 def _wrap(answer: str) -> str:
-    """Build a fake decoded solution string with the prompt's example
-    plus the model's true answer span."""
+    """Return a solution with the prompt example before ``answer``."""
     return f"... {_PROMPT_EXAMPLE} ... <answer>{answer}</answer>"
 
 

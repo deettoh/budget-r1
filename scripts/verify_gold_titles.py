@@ -1,12 +1,10 @@
-"""Print whether a built RL parquet carries ``extra_info.gold_titles``.
-
-Sanity check before a grounding run, which needs gold titles present.
-"""
+"""Report per-source gold_titles coverage of a built RL parquet."""
 
 import argparse
 
 
 def main() -> None:
+    """Print gold_titles coverage and exit when a source has none."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parquet", required=True)
     args = parser.parse_args()

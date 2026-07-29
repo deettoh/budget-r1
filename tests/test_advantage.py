@@ -1,12 +1,9 @@
-"""Tests for group-normalized cost in the GRPO advantage (option a).
-
-Requires torch, so run on the HPC base env:
-    srun python -m unittest tests.test_advantage
-"""
+"""Tests for group-normalized cost in the GRPO advantage."""
 
 import unittest
 
 import numpy as np
+# needs torch, which the HPC base env has
 import torch
 
 from verl.trainer.ppo.core_algos import (

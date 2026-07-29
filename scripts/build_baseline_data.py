@@ -1,13 +1,9 @@
-"""Rewrite eval parquet prompts for the no-RAG and naive-RAG baselines.
-
-Extracts the raw question from each agentic prompt and rebuilds it as
-closed-book or single retrieve-then-read. Wording mirrors the Search-R1
-template so the retrieval regime is the only change vs the frozen bar.
-"""
+"""Rewrite eval prompts for the no-RAG and naive-RAG baselines."""
 
 import argparse
 
 
+# mirrors the Search-R1 template so retrieval is the only change
 def make_closedbook_prefix(question: str) -> str:
     """Return the no-RAG closed-book prompt for one question."""
     return (

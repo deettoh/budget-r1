@@ -329,12 +329,7 @@ class ValidateCostRewardConfigTest(unittest.TestCase):
 
 
 class CostInAdvantageRewardTest(unittest.TestCase):
-    """The scalar reward carries the couplings, never the call cost.
-
-    Absolute retrieval and token cost belong to the advantage, so the
-    reward must vary only with the planning couplings: gamma (unused
-    budget) and delta (declaration floor toward gold).
-    """
+    """Scalar reward without a per-call cost."""
 
     def test_reward_is_flat_in_calls_at_a_fixed_declaration(self):
         cfg = BudgetRewardConfig(gamma=0.0, delta=0.0)

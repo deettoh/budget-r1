@@ -1,10 +1,4 @@
-"""Build the gold-context (oracle-RAG) eval parquet.
-
-Injects each question's gold passages into the naive-RAG prompt for a
-max_turns=0 read. A high score means the reader converts handed
-evidence (query-limited collapse), a low score generation-limited.
-Gold comes from the dataset, no GPU or retriever.
-"""
+"""Build the gold-context (oracle-RAG) eval parquet."""
 
 import argparse
 import os
@@ -33,8 +27,16 @@ def make_goldctx_record(
 ) -> dict | None:
     """Return one gold-context eval record, or None if no gold passages.
 
-    Uses the same prompt wording as the naive-RAG baseline so the only
-    difference is gold-vs-retrieved passages.
+    Args:
+        example: Source dataset row.
+        idx: Row index, stored in extra_info for pairing.
+        data_source: Dataset name stored on the record.
+        split: Split name recorded on the record.
+
+    Returns:
+        A record in the naive-RAG prompt wording with gold passages
+        instead of retrieved ones. None when the row has no gold
+        passages.
     """
     pairs = thesis_qa.extract_gold_passages(example, data_source)
     if not pairs:

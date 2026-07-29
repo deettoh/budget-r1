@@ -1,10 +1,4 @@
-"""Bake a frozen nprobe into an IVF index in place (updated_plan §4b).
-
-Calibration picked nprobe=512 (recall@3 0.995 of the exhaustive-IVF
-ceiling). Persisting it on the shared index freezes the operating
-point across every condition without touching the divergent HPC
-retrieval code.
-"""
+"""Write a fixed nprobe into an IVF index file in place."""
 
 import argparse
 

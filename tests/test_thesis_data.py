@@ -83,13 +83,7 @@ class ThesisDataTest(unittest.TestCase):
 
 
 class ExtractGoldTitlesMusiqueTest(unittest.TestCase):
-    """FlashRAG musique carries titles only inside the decomposition.
-
-    Every musique row lacks supporting_facts / paragraphs, so the
-    extractor must read metadata.question_decomposition[*]
-    .support_paragraph.title (the hole that zeroed grounding on
-    musique in jobs 6695-6722).
-    """
+    """FlashRAG musique carries titles only inside the decomposition."""
 
     def _flashrag_musique_example(self):
         return {
