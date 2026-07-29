@@ -1,10 +1,4 @@
-"""Summarize val_only per-sample dumps into the thesis metric table.
-
-Reads premise_eval_*.json (a list with one dict per eval sample) and
-reports EM, F1, has_answer, MRC (+ 0/1/2/3/4+ call distribution), TTC,
-and CES=F1*1000/TTC, overall and per data_source. Validated to
-reproduce the premise-check numbers (MRC 1.99 / CES 0.29).
-"""
+"""Summarize val_only per-sample dumps into the thesis metric table."""
 
 import argparse
 import json
@@ -18,7 +12,18 @@ def _mean(values) -> float:
 
 
 def compute_metrics(records: list) -> dict:
-    """Return the aggregate metric dict for one set of samples."""
+    """Return the aggregate metric dict for one set of samples.
+
+    Args:
+        records: Per-sample eval records for one group.
+
+    Returns:
+        Counts, EM, F1, has_answer, MRC with its call distribution,
+        TTC and CES.
+
+    Raises:
+        ValueError: If records is empty.
+    """
     if not records:
         raise ValueError("no records to summarize")
     f1 = _mean([r["f1"] for r in records])

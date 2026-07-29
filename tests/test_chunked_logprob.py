@@ -1,10 +1,4 @@
-"""Equivalence tests for the chunked log-prob/entropy path.
-
-Asserts logprobs_and_entropy_from_logits_chunked matches the stock
-log_softmax/entropy_from_logits path in both forward values and
-gradients. Requires torch; skipped automatically where unavailable
-(e.g. the CPU-only dev box), and exercised on the HPC env.
-"""
+"""Equivalence tests for the chunked log-prob/entropy path."""
 
 import unittest
 

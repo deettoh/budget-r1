@@ -1,10 +1,4 @@
-"""Assemble the Search-R1 retrieval index and corpus in place.
-
-Rebuilds e5_Flat.index from its split parts by renaming part_aa then
-appending part_ab, so peak extra disk stays under the ~33gb quota a
-plain cat would blow. Gunzips the corpus after. Idempotent and
-resumable from a partial append.
-"""
+"""Assemble the Search-R1 index in place and decompress the corpus."""
 
 import argparse
 import gzip
@@ -27,11 +21,13 @@ _CORPUS_OUT = "wiki-18.jsonl"
 def _assemble_index_inplace(data_dir: str) -> None:
     """Build e5_Flat.index from the parts without 65 GB of free disk.
 
-    Renames part_aa onto the final index path (metadata-only, no
-    copy), then streams part_ab in via append, then deletes
-    part_ab. Peak extra disk use is ~22 GB; net change is zero.
-    Idempotent: a full-size index short-circuits. Resumable: a
-    partial append is detected and re-done.
+    Args:
+        data_dir: Directory holding the index parts and the output.
+
+    Raises:
+        FileNotFoundError: A required part is absent.
+        OSError: If a part, an existing output or the assembled index
+            has an unexpected size.
     """
     out = os.path.join(data_dir, _INDEX_OUT)
     pa = os.path.join(data_dir, _PART_AA)

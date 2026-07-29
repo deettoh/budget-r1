@@ -1,8 +1,4 @@
-"""Torch-free helpers for LoRA adapter save and resume.
-
-Path resolution and name-mapping only, unit-testable without a GPU.
-The heavy PeftModel/FSDP calls stay in fsdp_workers.py.
-"""
+"""Torch-free helpers for LoRA adapter save and resume."""
 
 import os
 
@@ -16,14 +12,19 @@ def strip_fsdp_prefix(name: str) -> str:
     return name.replace(_FSDP_PREFIX, "")
 
 
+# hand-rolled so we skip peft loaders needing transformers>=4.50
 def insert_adapter_name(
     state_dict: dict, adapter_name: str = "default"
 ) -> dict:
     """Return a new dict with adapter names restored in lora keys.
 
-    PEFT strips the name when saving, plain load_state_dict needs it
-    back. Doing it here avoids peft loaders that need
-    transformers>=4.50.
+    Args:
+        state_dict: Saved adapter weights, read but not mutated.
+        adapter_name: Name to reinsert into each lora key. PEFT strips
+            it on save, and plain load_state_dict needs it back.
+
+    Returns:
+        A new dict with the same values under restored key names.
     """
     renamed = {}
     for key, value in state_dict.items():
@@ -39,6 +40,12 @@ def insert_adapter_name(
 
 def resolve_adapter_path(lora_config) -> str | None:
     """Return a validated adapter dir to resume from, else None.
+
+    Args:
+        lora_config: The lora config block, or None when absent.
+
+    Returns:
+        The expanded adapter directory, or None when no path is set.
 
     Raises:
         FileNotFoundError: If a path is configured but its adapter

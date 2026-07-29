@@ -1,4 +1,4 @@
-"""Unit tests for the gold-context (oracle-RAG) eval parquet builder."""
+"""Unit tests for the gold-context eval parquet builder."""
 
 import unittest
 
