@@ -7,6 +7,7 @@ from scripts.data_process.thesis_qa import (
     cap_records_per_budget,
     derive_gold_budget,
     extract_gold_titles,
+    filter_records_by_min_budget,
     make_rl_record,
     make_search_prefix,
 )
@@ -243,6 +244,52 @@ class CapRecordsPerBudgetTest(unittest.TestCase):
         records = [{"extra_info": {"index": 0}}]
         with self.assertRaises(ValueError):
             cap_records_per_budget(records, cap=1, seed=42)
+
+
+class FilterRecordsByMinBudgetTest(unittest.TestCase):
+    def _records(self, budgets):
+        return [
+            {"extra_info": {"gold_budget": g, "index": i}}
+            for i, g in enumerate(budgets)
+        ]
+
+    def test_keeps_only_records_at_or_above_the_floor(self):
+        records = self._records([2, 3, 4, 2, 5])
+        kept = filter_records_by_min_budget(records, min_budget=3)
+        self.assertEqual(
+            [r["extra_info"]["gold_budget"] for r in kept], [3, 4, 5]
+        )
+
+    def test_preserves_original_order(self):
+        records = self._records([4, 2, 3, 2, 4])
+        kept = filter_records_by_min_budget(records, min_budget=3)
+        self.assertEqual(
+            [r["extra_info"]["index"] for r in kept], [0, 2, 4]
+        )
+
+    def test_no_op_when_min_budget_not_positive(self):
+        records = self._records([2, 3, 4])
+        self.assertEqual(
+            filter_records_by_min_budget(records, min_budget=0), records
+        )
+
+    def test_does_not_mutate_input(self):
+        records = self._records([2, 3, 4])
+        before = [r["extra_info"]["index"] for r in records]
+        filter_records_by_min_budget(records, min_budget=4)
+        self.assertEqual(
+            [r["extra_info"]["index"] for r in records], before
+        )
+
+    def test_raises_when_gold_budget_missing(self):
+        records = [{"extra_info": {"index": 0}}]
+        with self.assertRaises(ValueError):
+            filter_records_by_min_budget(records, min_budget=3)
+
+    def test_raises_when_filter_would_empty_the_split(self):
+        records = self._records([2, 2, 2])
+        with self.assertRaises(ValueError):
+            filter_records_by_min_budget(records, min_budget=4)
 
 
 class MakeRlRecordTest(unittest.TestCase):
