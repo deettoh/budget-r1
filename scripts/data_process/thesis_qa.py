@@ -468,6 +468,46 @@ def cap_records_per_budget(
     return [r for i, r in enumerate(records) if i in keep]
 
 
+# a hop-enriched eval split, since 2-hop questions dominate the pool
+def filter_records_by_min_budget(
+    records: list[dict[str, Any]], min_budget: int
+) -> list[dict[str, Any]]:
+    """Return only records whose gold_budget is at least ``min_budget``.
+
+    Args:
+        records: Records to filter, read but not mutated.
+        min_budget: Lowest gold_budget kept. Non-positive returns the
+            input unchanged.
+
+    Returns:
+        The kept records in their original order.
+
+    Raises:
+        ValueError: If any record lacks ``extra_info.gold_budget`` or
+            if no record clears the floor.
+    """
+    if min_budget <= 0:
+        return records
+
+    kept = []
+    for record in records:
+        extra = record.get("extra_info") or {}
+        if "gold_budget" not in extra:
+            raise ValueError(
+                "filter_records_by_min_budget needs "
+                "extra_info.gold_budget on every record"
+            )
+        if int(extra["gold_budget"]) >= min_budget:
+            kept.append(record)
+
+    if not kept:
+        raise ValueError(
+            f"no records with gold_budget >= {min_budget}; the split "
+            "would be empty"
+        )
+    return kept
+
+
 def load_named_dataset(data_source: str):
     """Return the FlashRAG HuggingFace dataset for ``data_source``."""
     import datasets
@@ -543,6 +583,12 @@ def main() -> None:
         default=0,
         help="cap train rows per gold_budget value (0 = off)",
     )
+    parser.add_argument(
+        "--min_val_gold_budget",
+        type=int,
+        default=0,
+        help="keep only val rows with gold_budget >= N (0 = off)",
+    )
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -566,6 +612,9 @@ def main() -> None:
         data_sources, args.mode, args.val_split,
         args.require_budget, args.max_budget,
         budget_template=args.budget_template,
+    )
+    val_records = filter_records_by_min_budget(
+        val_records, args.min_val_gold_budget
     )
     import datasets
 
