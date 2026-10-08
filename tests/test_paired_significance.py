@@ -178,6 +178,35 @@ class McNemarTest(unittest.TestCase):
 
         self.assertLessEqual(result.p_value, 1.0)
 
+    def test_verdict_uses_the_given_alpha(self):
+        # 8 wins, 0 losses -> p = 2 * 0.5**8 = 0.0078
+        a = [_rec(i, em=1.0) for i in range(8)]
+        b = [_rec(i, em=0.0) for i in range(8)]
+
+        default = sig.mcnemar(a, b)
+        corrected = sig.mcnemar(a, b, alpha=0.05 / 15)
+
+        self.assertTrue(default.is_significant)
+        self.assertFalse(corrected.is_significant)
+
+
+class CompareAlphaTest(unittest.TestCase):
+    def test_smaller_alpha_widens_every_interval(self):
+        a = [_rec(i, em=float(i % 2), f1=(i % 7) / 10.0, calls=i % 3)
+             for i in range(64)]
+        b = [_rec(i, em=float(i % 3 == 0), f1=(i % 5) / 10.0,
+                  calls=i % 4) for i in range(64)]
+
+        default = sig.compare(a, b, n_resamples=500, seed=42)
+        corrected = sig.compare(
+            a, b, n_resamples=500, seed=42, alpha=0.05 / 15)
+
+        for name in ("em", "f1", "mrc", "ttc", "ces"):
+            self.assertLessEqual(corrected[name].lo, default[name].lo)
+            self.assertGreaterEqual(
+                corrected[name].hi, default[name].hi)
+        self.assertEqual(corrected["mcnemar_em"].alpha, 0.05 / 15)
+
 
 if __name__ == "__main__":
     unittest.main()
