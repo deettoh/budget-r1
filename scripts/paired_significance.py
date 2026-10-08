@@ -50,11 +50,12 @@ class McNemarResult:
     b: int
     c: int
     p_value: float
+    alpha: float = _ALPHA
 
     @property
     def is_significant(self) -> bool:
-        """Return True at the conventional 5% level."""
-        return self.p_value < _ALPHA
+        """Return True when p falls below alpha."""
+        return self.p_value < self.alpha
 
 
 def _key(record: dict) -> tuple:
@@ -193,7 +194,10 @@ def paired_bootstrap_ci(
 
 
 def mcnemar(
-    records_a: list[dict], records_b: list[dict], field: str = "em"
+    records_a: list[dict],
+    records_b: list[dict],
+    field: str = "em",
+    alpha: float = _ALPHA,
 ) -> McNemarResult:
     """Return McNemar's exact test on a binary field.
 
@@ -201,6 +205,7 @@ def mcnemar(
         records_a: Records for the first condition.
         records_b: Records for the second, aligned to records_a.
         field: Binary field to test, 1 counting as a win.
+        alpha: Significance level for the verdict.
 
     Returns:
         The discordant-pair counts and the exact p-value. Agreements
@@ -228,13 +233,13 @@ def mcnemar(
 
     total = wins + losses
     if total == 0:
-        return McNemarResult(wins, losses, 1.0)
+        return McNemarResult(wins, losses, 1.0, alpha)
 
     tail = sum(
         comb(total, i) for i in range(min(wins, losses) + 1)
     )
     p_value = min(1.0, 2.0 * tail * 0.5 ** total)
-    return McNemarResult(wins, losses, p_value)
+    return McNemarResult(wins, losses, p_value, alpha)
 
 
 # needs trainer.dump_val_text=true, which writes extra_info.index
@@ -262,6 +267,7 @@ def compare(
     records_b: list[dict],
     n_resamples: int = _N_RESAMPLES,
     seed: int = _SEED,
+    alpha: float = _ALPHA,
 ) -> dict:
     """Return every metric CI plus McNemar for one aligned pair.
 
@@ -270,20 +276,24 @@ def compare(
         records_b: Records for the second, aligned to records_a.
         n_resamples: Bootstrap resample count.
         seed: Seed for the resampling generator.
+        alpha: Two-sided level for every interval and verdict.
 
     Returns:
         One key per name in _METRICS, plus ces and mcnemar_em.
     """
     results = {
         name: paired_bootstrap_ci(
-            records_a, records_b, mean_of(name), n_resamples, seed
+            records_a, records_b, mean_of(name), n_resamples, seed,
+            alpha,
         )
         for name in _METRICS
     }
     results["ces"] = paired_bootstrap_ci(
-        records_a, records_b, ces_of, n_resamples, seed
+        records_a, records_b, ces_of, n_resamples, seed, alpha
     )
-    results["mcnemar_em"] = mcnemar(records_a, records_b)
+    results["mcnemar_em"] = mcnemar(
+        records_a, records_b, alpha=alpha
+    )
     return results
 
 
@@ -291,8 +301,9 @@ def _print_report(
     label_a: str, label_b: str, n: int, results: dict
 ) -> None:
     """Print the comparison table for one pair of conditions."""
+    level = f"{100 * (1 - results['mcnemar_em'].alpha):.2f}% CI"
     print(f"\n=== {label_a} vs {label_b}  (n={n} paired) ===")
-    print(f"{'metric':<8}{'diff':>12}  {'95% CI':>26}  verdict")
+    print(f"{'metric':<8}{'diff':>12}  {level:>26}  verdict")
     for name in (*_METRICS, "ces"):
         r = results[name]
         ci = f"[{r.lo:+.4f}, {r.hi:+.4f}]"
@@ -316,6 +327,8 @@ def main() -> None:
     parser.add_argument("--label_b", default="B")
     parser.add_argument("--n_resamples", type=int, default=_N_RESAMPLES)
     parser.add_argument("--seed", type=int, default=_SEED)
+    # for Bonferroni over k comparisons, pass --alpha 0.05/k
+    parser.add_argument("--alpha", type=float, default=_ALPHA)
     args = parser.parse_args()
 
     records_a, records_b = align_dumps(
@@ -328,7 +341,7 @@ def main() -> None:
         )
 
     results = compare(
-        records_a, records_b, args.n_resamples, args.seed
+        records_a, records_b, args.n_resamples, args.seed, args.alpha
     )
     _print_report(
         args.label_a, args.label_b, len(records_a), results
