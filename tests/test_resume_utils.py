@@ -6,6 +6,7 @@ import unittest
 
 from search_r1.resume_utils import (
     find_latest_checkpoint,
+    is_new_best,
     load_optimizer_state,
     save_optimizer_state,
 )
@@ -91,6 +92,17 @@ class OptimizerStateRoundtripTest(unittest.TestCase):
             save_optimizer_state(opt, None, tmp)
             _, opt2, _ = self._stepped_optimizer()
             self.assertTrue(load_optimizer_state(opt2, None, tmp))
+
+
+class IsNewBestTest(unittest.TestCase):
+    def test_tie_replaces_earlier_best(self) -> None:
+        self.assertTrue(is_new_best(0.3, 0.3))
+
+    def test_lower_score_keeps_best(self) -> None:
+        self.assertIs(is_new_best(0.2, 0.3), False)
+
+    def test_first_validation_is_best(self) -> None:
+        self.assertTrue(is_new_best(0.1, None))
 
 
 if __name__ == "__main__":

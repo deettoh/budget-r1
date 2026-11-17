@@ -2,6 +2,7 @@
 
 import os
 import re
+from typing import Optional
 
 _STEP_DIR = re.compile(r"^global_step_(\d+)$")
 _OPTIM_FILE = "optim_state.pt"
@@ -25,6 +26,11 @@ def find_latest_checkpoint(actor_dir: str):
     if best_path is None:
         return None
     return best_path, best_step
+
+
+def is_new_best(current: float, previous: Optional[float]) -> bool:
+    """Return True unless current is below the previous best."""
+    return previous is None or current >= previous
 
 
 def save_optimizer_state(optimizer, lr_scheduler, directory: str) -> None:
