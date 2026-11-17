@@ -50,7 +50,7 @@ import re
 import shutil
 from search_r1.budgeting import find_budget_digit_position
 from search_r1.llm_agent.generation import LLMGenerationManager, GenerationConfig
-from search_r1.resume_utils import find_latest_checkpoint
+from search_r1.resume_utils import find_latest_checkpoint, is_new_best
 from verl.utils.reward_score.qa_metrics import cost_efficiency_score
 
 WorkerType = Type[Worker]
@@ -1018,7 +1018,7 @@ class RayPPOTrainer(object):
         return False
 
     def _maybe_save_best_checkpoint(self, val_metrics: dict) -> None:
-        """Copy the just-saved step into actor/best on improvement.
+        """Copy this step to actor/best on a new best or a tie.
 
         Args:
             val_metrics: Validation metrics for this step.
@@ -1041,8 +1041,8 @@ class RayPPOTrainer(object):
             except (OSError, ValueError, json.JSONDecodeError):
                 previous = None
 
-        if previous is not None and current <= float(previous):
-            return  # not an improvement
+        if not is_new_best(current, previous):
+            return
 
         step_path = os.path.join(
             self.config.trainer.default_local_dir,
