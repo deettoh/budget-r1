@@ -21,6 +21,16 @@ _qa_metrics = importlib.util.module_from_spec(_CES_SPEC)
 _CES_SPEC.loader.exec_module(_qa_metrics)
 cost_efficiency_score = _qa_metrics.cost_efficiency_score
 
+# by path because tests load this file without scripts/ on sys.path
+_AB_SPEC = importlib.util.spec_from_file_location(
+    "analyze_baselines",
+    os.path.join(os.path.dirname(__file__), "analyze_baselines.py"),
+)
+_analyze_baselines = importlib.util.module_from_spec(_AB_SPEC)
+_AB_SPEC.loader.exec_module(_analyze_baselines)
+_drop_selection = _analyze_baselines.drop_selection
+_SELECTION_SIZE = _analyze_baselines.SELECTION_SIZE
+
 _N_RESAMPLES = 10000
 _SEED = 42
 _ALPHA = 0.05
@@ -90,6 +100,31 @@ def align_dumps(
         [keyed_a[key] for key in shared],
         [keyed_b[key] for key in shared],
     )
+
+
+def align_held_out(
+    dump_a: list[dict], dump_b: list[dict], selection_size: int
+) -> tuple[list[dict], list[dict]]:
+    """Return both dumps aligned without dump_a's selection keys.
+
+    Args:
+        dump_a: Records of the first condition in dump order.
+        dump_b: Records of the second condition.
+        selection_size: Count of leading dump_a records used for
+            checkpoint selection.
+
+    Returns:
+        Both dumps trimmed to shared held-out keys in dump_a order.
+
+    Raises:
+        ValueError: Negative selection size, one covering all of
+            dump_a, a record without an index, or a duplicate pairing
+            key.
+    """
+    held_a = _drop_selection(dump_a, selection_size)
+    selected = {_key(r) for r in dump_a[:selection_size]}
+    held_b = [r for r in dump_b if _key(r) not in selected]
+    return align_dumps(held_a, held_b)
 
 
 def to_columns(records: list[dict]) -> dict:
@@ -165,7 +200,7 @@ def paired_bootstrap_ci(
         paired.
 
     Raises:
-        ValueError: Inputs of unequal length, or no records at all.
+        ValueError: Inputs of unequal length or empty inputs.
     """
     if len(records_a) != len(records_b):
         raise ValueError(
@@ -209,8 +244,8 @@ def mcnemar(
 
     Returns:
         The discordant-pair counts and the exact p-value. Agreements
-        carry no information about which side is better, so only the
-        discordant pairs enter the binomial.
+        don't carry information about which side is better, so the
+        binomial uses only the discordant pairs.
 
     Raises:
         ValueError: Inputs of unequal length.
@@ -329,10 +364,15 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=_SEED)
     # for Bonferroni over k comparisons, pass --alpha 0.05/k
     parser.add_argument("--alpha", type=float, default=_ALPHA)
+    parser.add_argument(
+        "--selection_size", type=int, default=_SELECTION_SIZE,
+        help="leading dump_a records to drop (0 keeps the whole dump)",
+    )
     args = parser.parse_args()
 
-    records_a, records_b = align_dumps(
-        load_dump(args.dump_a), load_dump(args.dump_b)
+    records_a, records_b = align_held_out(
+        load_dump(args.dump_a), load_dump(args.dump_b),
+        args.selection_size,
     )
     if not records_a:
         raise ValueError(
