@@ -1,4 +1,4 @@
-"""Locate and restore training state for warm-restart resume."""
+"""Locate and select checkpoints and restore training state."""
 
 import os
 import re
@@ -62,8 +62,7 @@ def load_optimizer_state(optimizer, lr_scheduler, directory: str) -> bool:
         directory: Checkpoint directory holding the state file.
 
     Returns:
-        False when the directory has no optim file, so a pre-feature
-        checkpoint resumes with a fresh optimizer instead of failing.
+        False when the directory doesn't hold an optim file.
     """
     import torch
 
