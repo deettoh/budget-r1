@@ -2,8 +2,36 @@
 
 import argparse
 import json
+from typing import TypeVar
+
+T = TypeVar("T")
 
 _MRC_CAP = 4  # bucket 4+ together in the call distribution
+# equals data.val_data_num in the training scripts
+SELECTION_SIZE = 256
+
+
+def drop_selection(records: list[T], selection_size: int) -> list[T]:
+    """Return the records after the first selection_size records.
+
+    Args:
+        records: Per-sample eval records in dump order.
+        selection_size: Count of leading records used for checkpoint
+            selection.
+
+    Returns:
+        Held-out records in dump order.
+
+    Raises:
+        ValueError: Negative selection size or one covering every
+            record.
+    """
+    if selection_size < 0 or len(records) <= selection_size:
+        raise ValueError(
+            f"selection size {selection_size} unusable for "
+            f"{len(records)} records"
+        )
+    return records[selection_size:]
 
 
 def _mean(values) -> float:
@@ -71,6 +99,10 @@ def main() -> None:
         help="label=path entries for each condition dump",
     )
     parser.add_argument("--per_source", action="store_true")
+    parser.add_argument(
+        "--selection_size", type=int, default=SELECTION_SIZE,
+        help="leading records to drop (0 keeps the whole dump)",
+    )
     args = parser.parse_args()
 
     header = (
@@ -81,7 +113,8 @@ def main() -> None:
     print("-" * len(header))
     for entry in args.runs:
         label, path = entry.split("=", 1)
-        records = json.load(open(path))
+        with open(path) as handle:
+            records = drop_selection(json.load(handle), args.selection_size)
         print(_format_row(label, compute_metrics(records)))
         if args.per_source:
             for source, group in sorted(_by_source(records).items()):
