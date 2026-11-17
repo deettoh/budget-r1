@@ -209,7 +209,7 @@ class CompareAlphaTest(unittest.TestCase):
 
 
 class AlignHeldOutTest(unittest.TestCase):
-    def test_drops_selection_keys_of_dump_a_from_both(self) -> None:
+    def test_drops_selection_keys_of_dump_a(self) -> None:
         a = [_rec(1), _rec(2), _rec(3), _rec(4)]
         b = [_rec(4), _rec(3), _rec(2), _rec(1)]
 
