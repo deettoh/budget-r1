@@ -14,6 +14,7 @@ analyze_baselines = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(analyze_baselines)
 
 compute_metrics = analyze_baselines.compute_metrics
+drop_selection = analyze_baselines.drop_selection
 
 
 def _rec(em, f1, ha, gen, ret, calls, source="hotpotqa"):
@@ -52,6 +53,19 @@ class ComputeMetricsTest(unittest.TestCase):
     def test_empty_raises(self):
         with self.assertRaises(ValueError):
             compute_metrics([])
+
+
+class DropSelectionTest(unittest.TestCase):
+    def test_drops_leading_records_by_position(self) -> None:
+        recs = [_rec(0, f1, 1, 10, 0, 0) for f1 in (0.1, 0.2, 0.3, 0.4)]
+        self.assertEqual(drop_selection(recs, 2), recs[2:])
+
+    def test_rejects_unusable_selection_size(self) -> None:
+        recs = [_rec(0, 0.1, 1, 10, 0, 0) for _ in range(3)]
+        with self.assertRaisesRegex(ValueError, "selection"):
+            drop_selection(recs, len(recs))
+        with self.assertRaisesRegex(ValueError, "selection"):
+            drop_selection(recs, -1)
 
 
 if __name__ == "__main__":
