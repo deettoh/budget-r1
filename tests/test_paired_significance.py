@@ -208,5 +208,16 @@ class CompareAlphaTest(unittest.TestCase):
         self.assertEqual(corrected["mcnemar_em"].alpha, 0.05 / 15)
 
 
+class AlignHeldOutTest(unittest.TestCase):
+    def test_drops_selection_keys_of_dump_a_from_both(self) -> None:
+        a = [_rec(1), _rec(2), _rec(3), _rec(4)]
+        b = [_rec(4), _rec(3), _rec(2), _rec(1)]
+
+        left, right = sig.align_held_out(a, b, 2)
+
+        self.assertEqual([r["index"] for r in left], [3, 4])
+        self.assertEqual([r["index"] for r in right], [3, 4])
+
+
 if __name__ == "__main__":
     unittest.main()
