@@ -2,13 +2,17 @@
 
 import os
 import re
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:
+    from torch.optim import Optimizer
+    from torch.optim.lr_scheduler import LRScheduler
 
 _STEP_DIR = re.compile(r"^global_step_(\d+)$")
 _OPTIM_FILE = "optim_state.pt"
 
 
-def find_latest_checkpoint(actor_dir: str):
+def find_latest_checkpoint(actor_dir: str) -> Optional[tuple[str, int]]:
     """Return (path, step) of the highest global_step_N, else None."""
     if not os.path.isdir(actor_dir):
         return None
@@ -33,13 +37,16 @@ def is_new_best(current: float, previous: Optional[float]) -> bool:
     return previous is None or current >= previous
 
 
-def save_optimizer_state(optimizer, lr_scheduler, directory: str) -> None:
+def save_optimizer_state(
+    optimizer: "Optimizer",
+    lr_scheduler: Optional["LRScheduler"],
+    directory: str,
+) -> None:
     """Save optimizer and scheduler state into directory.
 
     Args:
-        optimizer: Optimizer whose state_dict is written.
-        lr_scheduler: Scheduler to save; None is stored as None so a
-            run without one still round-trips through the loader.
+        optimizer: Optimizer to save.
+        lr_scheduler: Scheduler to save.
         directory: Checkpoint directory receiving the state file.
     """
     import torch
@@ -53,16 +60,20 @@ def save_optimizer_state(optimizer, lr_scheduler, directory: str) -> None:
     torch.save(state, os.path.join(directory, _OPTIM_FILE))
 
 
-def load_optimizer_state(optimizer, lr_scheduler, directory: str) -> bool:
+def load_optimizer_state(
+    optimizer: "Optimizer",
+    lr_scheduler: Optional["LRScheduler"],
+    directory: str,
+) -> bool:
     """Restore optimizer and scheduler state and return True if loaded.
 
     Args:
         optimizer: Optimizer to load state into.
-        lr_scheduler: Scheduler to load state into, may be None.
+        lr_scheduler: Scheduler to load state into.
         directory: Checkpoint directory holding the state file.
 
     Returns:
-        False when the directory doesn't hold an optim file.
+        False when the directory doesn't hold the state file.
     """
     import torch
 
