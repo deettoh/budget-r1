@@ -1,4 +1,4 @@
-# Budget-Aware Agentic Retrieval-Augmented Generation: Reinforcement Learning of Self-Declared Search Budgets for Cost-Efficient Multi-hop Question Answering
+# Agentic Retrieval-Augmented Generation with Self-Declared Search Budgets: Reinforcement Learning for Cost-Efficient Multi-hop Question Answering
 
 This repository implements a reinforcement learning framework that trains an
 agentic retrieval-augmented generation policy to plan its own retrieval
