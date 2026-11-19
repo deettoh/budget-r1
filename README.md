@@ -17,7 +17,7 @@ significant) while issuing *8%* fewer retrieval calls and spending *9%* fewer
 tokens.
 
 <p align="center">
-  <img src="public/budget_overview.png" width="600"
+  <img src="public/budget_overview.png" width="800"
        alt="Method overview. (a) The policy declares a budget k, searches at
             most k times through the frozen E5 retriever, and answers. (b)
             GRPO training with the scalar reward, a gated retrieval cost in
