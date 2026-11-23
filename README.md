@@ -20,7 +20,8 @@ fewer tokens.
        alt="Method overview. (a) The policy declares a budget k, searches at
             most k times through the frozen E5 retriever, and answers. (b)
             GRPO training with the scalar reward, a gated retrieval cost in
-            the advantage, and declaration supervision.">
+            the advantage, and declaration supervision. Red boxes and
+            text mark what the framework adds to Search-R1.">
 </p>
 
 ## Overview
