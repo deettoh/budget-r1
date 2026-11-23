@@ -8,13 +8,12 @@ cost-aware GRPO objective trains that declaration to track question
 difficulty. The work extends [Search-R1](SEARCH_R1_README.md), Jin et al.
 2025, on the vendored [veRL](VERL_README.md) trainer.
 
-This is my final year project for a B.Eng in Artificial Intelligence, and it
-remains a work in progress.
+This is my final year project for a B.Eng in Artificial Intelligence.
 
 On 768 held-out multi-hop questions the trained policy maintains the answer F1
 of the Search-R1 baseline (*.342* against *.315*, a difference that is not
-significant) while issuing *8%* fewer retrieval calls and spending *9%* fewer
-tokens.
+significant) while issuing *7.5%* fewer retrieval calls and spending *8.6%*
+fewer tokens.
 
 <p align="center">
   <img src="public/budget_overview.png" width="800"
@@ -77,13 +76,14 @@ is enabled.
 
 Against the 4-bit Search-R1 baseline, the Proposed condition maintains F1
 (*.342* against *.315*, a difference that is not significant) while retrieval
-calls fall *8%* and token cost falls *9%*. Compared with the matched control,
-F1 rises from *.278* to *.342* while retrieval calls fall *39%* and token cost
-falls *39%*. Significance uses paired bootstrap intervals and McNemar's exact
-test for EM, both at the 99.67 percent level of a Bonferroni correction over
-fifteen comparisons. For the corrected level, pass `--alpha 0.00333` to
-`scripts/paired_significance.py`. Like `analyze_baselines.py`, the script
-drops the 256 checkpoint-selection questions by default.
+calls fall *7.5%* and token cost falls *8.6%*. Compared with the matched
+control, F1 rises from *.278* to *.342* while retrieval calls fall *39.0%* and
+token cost falls *39.2%*. Significance uses paired bootstrap intervals and
+McNemar's exact test for EM, both at the 99.67 percent level of a Bonferroni
+correction over fifteen comparisons. For the corrected level, pass
+`--alpha 0.00333` to `scripts/paired_significance.py`. Like
+`analyze_baselines.py`, the script drops the 256 checkpoint-selection
+questions by default.
 
 The figure below plots F1 against retrieval calls and adds the four
 ablations, each of which removes one component of the Proposed condition.
