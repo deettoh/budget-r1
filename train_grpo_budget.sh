@@ -7,9 +7,9 @@
 # Trains the Proposed condition with the configuration behind the
 # reported numbers. Coefficients and equations are in the README.
 #
-# Ablations are single-flag edits from here:
-#   budget mechanism only
-#     cost_reward.enabled=false
+# Ablations are overrides of this script:
+#   Budget-only without grounding
+#     cost_reward.enabled=false cost_reward.cost_in_advantage=0
 #   CE-off
 #     actor_rollout_ref.actor.budget_ce_coeff=0
 #   No-warm-start
