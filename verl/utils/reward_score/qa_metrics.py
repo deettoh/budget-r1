@@ -5,12 +5,22 @@ from __future__ import annotations
 import re
 import string
 from collections import Counter
-from typing import Iterable
+from typing import Iterable, Mapping, TypedDict, Union
 
 
 _ARTICLES = re.compile(r"\b(a|an|the)\b", flags=re.IGNORECASE)
 _ANSWER_TAG = re.compile(r"<answer>(.*?)</answer>", flags=re.DOTALL)
 _PUNCTUATION = set(string.punctuation)
+
+GoldAnswers = Union[str, Iterable[str], Mapping[str, object], None]
+
+
+class QAMetrics(TypedDict):
+    """Answer scores of one rollout."""
+
+    em: float
+    f1: float
+    has_answer: bool
 
 
 def normalize_answer(text: str) -> str:
@@ -37,7 +47,7 @@ def extract_solution(solution_str: str) -> str | None:
     return matches[-1].group(1).strip()
 
 
-def _as_gold_list(ground_truth) -> list[str]:
+def _as_gold_list(ground_truth: GoldAnswers) -> list[str]:
     """Coerce the ground-truth field into a list of strings."""
     if isinstance(ground_truth, dict):
         target = ground_truth.get("target", "")
@@ -52,7 +62,7 @@ def _as_gold_list(ground_truth) -> list[str]:
     return [str(target)]
 
 
-def em_score(prediction: str, golden_answers) -> float:
+def em_score(prediction: str, golden_answers: GoldAnswers) -> float:
     """Return 1.0 iff any normalized gold matches the prediction."""
     norm_pred = normalize_answer(prediction)
     for gold in _as_gold_list(golden_answers):
@@ -74,7 +84,7 @@ def _f1_single_gold(pred_tokens: list[str], gold_tokens: list[str]) -> float:
     return 2.0 * precision * recall / (precision + recall)
 
 
-def f1_score(prediction: str, golden_answers) -> float:
+def f1_score(prediction: str, golden_answers: GoldAnswers) -> float:
     """Return max token-level F1 across the gold answer strings."""
     pred_tokens = normalize_answer(prediction).split()
     best = 0.0
@@ -86,7 +96,9 @@ def f1_score(prediction: str, golden_answers) -> float:
     return best
 
 
-def compute_qa_metrics(solution_str: str, ground_truth) -> dict:
+def compute_qa_metrics(
+    solution_str: str, ground_truth: GoldAnswers
+) -> QAMetrics:
     """Return {em, f1, has_answer} for a single rollout output.
 
     Args:

@@ -2,8 +2,16 @@
 
 import argparse
 import json
+import os
 import re
+import sys
 from collections import defaultdict
+from typing import Sequence
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from analyze_baselines import cost_efficiency_score  # noqa: E402
+
 
 _INFO = re.compile(r"<information>(.*?)</information>", re.DOTALL)
 
@@ -23,12 +31,12 @@ def last_information_span(content: str) -> str:
     return spans[-1] if spans else ""
 
 
-def _mean(xs):
+def _mean(xs: Sequence[float]) -> float:
     return sum(xs) / len(xs) if xs else 0.0
 
 
 # harness logs retrieved_tokens=0 for pre-injected passages
-def main():
+def main() -> None:
     """Print EM, F1 and injection-corrected TTC/CES per data source."""
     import pandas as pd
     from transformers import AutoTokenizer
@@ -70,7 +78,7 @@ def main():
         else:
             injm = inj_mean.get(g, 0.0)
         ttc = gen + injm
-        ces = f1 * 1000 / ttc if ttc else 0.0
+        ces = cost_efficiency_score(f1, ttc)
         print(f"{g:<18}{len(rs):>5}{em:>7.3f}{f1:>7.3f}{gen:>8.1f}"
               f"{injm:>8.1f}{ttc:>9.1f}{ces:>7.3f}")
 

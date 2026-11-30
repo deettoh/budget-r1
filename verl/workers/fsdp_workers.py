@@ -251,9 +251,9 @@ class ActorRolloutRefWorker(Worker):
                       f'max|lora_B|={b_absmax:.6f}')
             else:
                 peft_config = LoraConfig(
-                    r=lora_config.get('r', 64),
-                    lora_alpha=lora_config.get('alpha', 128),
-                    lora_dropout=lora_config.get('dropout', 0.05),
+                    r=lora_config['r'],
+                    lora_alpha=lora_config['alpha'],
+                    lora_dropout=lora_config['dropout'],
                     target_modules=list(
                         lora_config.get('target_modules', [])),
                     bias='none',
@@ -677,7 +677,7 @@ class ActorRolloutRefWorker(Worker):
                 # save_pretrained recomputes a broken state_dict
                 save_file(
                     {k: v.contiguous() for k, v in adapter_sd.items()},
-                    os.path.join(local_path, 'adapter_model.safetensors'))
+                    os.path.join(local_path, ADAPTER_WEIGHTS_FILE))
                 self.actor_module.peft_config['default'].save_pretrained(
                     local_path)
                 self.tokenizer.save_pretrained(local_path)

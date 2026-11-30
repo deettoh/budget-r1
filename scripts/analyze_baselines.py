@@ -1,10 +1,25 @@
 """Summarize val_only per-sample dumps into the thesis metric table."""
 
 import argparse
+import importlib.util
 import json
-from typing import TypeVar
+import os
+from typing import Sequence, TypeVar
 
 T = TypeVar("T")
+
+# load qa_metrics by path because verl/__init__ imports torch
+_QA_SPEC = importlib.util.spec_from_file_location(
+    "qa_metrics",
+    os.path.join(
+        os.path.dirname(__file__), "..", "verl", "utils",
+        "reward_score", "qa_metrics.py"),
+)
+if _QA_SPEC is None or _QA_SPEC.loader is None:
+    raise ImportError("cannot load verl/utils/reward_score/qa_metrics.py")
+_qa_metrics = importlib.util.module_from_spec(_QA_SPEC)
+_QA_SPEC.loader.exec_module(_qa_metrics)
+cost_efficiency_score = _qa_metrics.cost_efficiency_score
 
 _MRC_CAP = 4  # bucket 4+ together in the call distribution
 # equals data.val_data_num in the training scripts
@@ -34,7 +49,7 @@ def drop_selection(records: list[T], selection_size: int) -> list[T]:
     return records[selection_size:]
 
 
-def _mean(values) -> float:
+def _mean(values: Sequence[float]) -> float:
     """Return the mean, or 0.0 for an empty sequence."""
     return sum(values) / len(values) if values else 0.0
 
@@ -68,7 +83,7 @@ def compute_metrics(records: list) -> dict:
         "has_answer": _mean([r["has_answer"] for r in records]),
         "mrc": _mean([r["valid_search_calls"] for r in records]),
         "ttc": ttc,
-        "ces": (f1 * 1000 / ttc) if ttc else 0.0,
+        "ces": cost_efficiency_score(f1, ttc),
         "mrc_dist": dist,
     }
 

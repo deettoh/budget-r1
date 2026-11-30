@@ -4,6 +4,10 @@ import argparse
 import json
 import os
 import sys
+from typing import TYPE_CHECKING, Literal, TypedDict, get_args
+
+if TYPE_CHECKING:
+    from search_r1.search.retrieval_server import BaseRetriever
 
 # thesis_qa isn't an installed package, so import it by path
 sys.path.insert(
@@ -11,10 +15,7 @@ sys.path.insert(
 )
 
 import thesis_qa  # noqa: E402
-from search_r1.budgeting import (  # noqa: E402,F401
-    normalize_title,
-    title_recall,
-)
+from search_r1.budgeting import title_recall  # noqa: E402
 
 extract_gold_titles = thesis_qa.extract_gold_titles
 extract_gold_passages = thesis_qa.extract_gold_passages
@@ -23,6 +24,28 @@ normalize_question = thesis_qa.normalize_question
 
 # same title matcher as the grounding reward
 recall_at_k = title_recall
+
+
+OracleQuery = Literal["title", "passage"]
+
+
+class ProbeExample(TypedDict):
+    """One probed question with its gold supporting passages."""
+
+    question: str
+    gold_titles: list[str]
+    gold_passages: list[tuple[str, str]]
+
+
+class ProbeResult(TypedDict):
+    """Recall@k sweeps for one data source."""
+
+    n: int
+    n_oracle_queries: int
+    oracle_query: OracleQuery
+    topks: list[int]
+    tier_a_oracle_recall: dict[int, float]
+    tier_b_question_recall: dict[int, float]
 
 
 def title_from_contents(contents: str) -> str:
@@ -79,7 +102,9 @@ def _oracle_recall_at_k(
     return sum(per) / len(per) if per else 0.0
 
 
-def _collect_examples(data_source: str, split: str, num: int) -> list[dict]:
+def _collect_examples(
+    data_source: str, split: str, num: int
+) -> list[ProbeExample]:
     """Return up to ``num`` examples that carry gold titles."""
     dataset = load_named_dataset(data_source)
     if split not in dataset:
@@ -87,7 +112,7 @@ def _collect_examples(data_source: str, split: str, num: int) -> list[dict]:
             f"Split '{split}' missing for '{data_source}'. "
             f"Available: {list(dataset.keys())}"
         )
-    collected = []
+    collected: list[ProbeExample] = []
     for example in dataset[split]:
         titles = extract_gold_titles(example, data_source)
         if not titles:
@@ -108,7 +133,9 @@ def _collect_examples(data_source: str, split: str, num: int) -> list[dict]:
     return collected
 
 
-def _build_retriever(args, retrieval_topk: int):
+def _build_retriever(
+    args: argparse.Namespace, retrieval_topk: int
+) -> "BaseRetriever":
     """Return a local FlashRAG retriever configured like the rollout."""
     from search_r1.search.retrieval_server import Config, get_retriever
 
@@ -127,7 +154,9 @@ def _build_retriever(args, retrieval_topk: int):
     return get_retriever(config)
 
 
-def _retrieve_titles(retriever, queries, topk) -> list[list[str]]:
+def _retrieve_titles(
+    retriever: "BaseRetriever", queries: list[str], topk: int
+) -> list[list[str]]:
     """Return per-query lists of retrieved passage titles."""
     results, _ = retriever.batch_search(
         query_list=queries, num=topk, return_score=True
@@ -138,7 +167,9 @@ def _retrieve_titles(retriever, queries, topk) -> list[list[str]]:
     ]
 
 
-def _oracle_queries(examples, oracle_query):
+def _oracle_queries(
+    examples: list[ProbeExample], oracle_query: OracleQuery
+) -> tuple[list[str], list[tuple[int, str]]]:
     """Return parallel query and owner lists for the Tier-A probe.
 
     Args:
@@ -163,7 +194,10 @@ def _oracle_queries(examples, oracle_query):
     return queries, owner
 
 
-def _probe_dataset(retriever, examples, topks, oracle_query) -> dict:
+def _probe_dataset(
+    retriever: "BaseRetriever", examples: list[ProbeExample],
+    topks: list[int], oracle_query: OracleQuery,
+) -> ProbeResult:
     """Return Tier-A and Tier-B recall@k sweeps over ``examples``."""
     max_k = max(topks)
     questions = [ex["question"] for ex in examples]
@@ -200,7 +234,7 @@ def main() -> None:
     parser.add_argument("--num", type=int, default=200)
     parser.add_argument("--topks", default="3")
     parser.add_argument(
-        "--oracle_query", default="title", choices=["title", "passage"]
+        "--oracle_query", default="title", choices=get_args(OracleQuery)
     )
     parser.add_argument("--index_path", default="retrieval_data/e5_IVF.index")
     parser.add_argument(

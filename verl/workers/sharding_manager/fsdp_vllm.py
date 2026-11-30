@@ -25,15 +25,17 @@ from verl import DataProto
 from verl.utils.torch_functional import (broadcast_dict_tensor, allgather_dict_tensors)
 from verl.utils.debug import log_gpu_memory_usage
 
+from search_r1.lora_utils import strip_fsdp_prefix
+
 from .base import BaseShardingManager
 
 logger = logging.getLogger(__file__)
 logger.setLevel(os.getenv('VERL_PPO_LOGGING_LEVEL', 'WARN'))
 
 
-def _to_hf_name(peft_name):
+def _to_hf_name(peft_name: str) -> str:
     """Rewrite a PEFT/FSDP param name to the HF name vLLM expects."""
-    name = peft_name.replace('_fsdp_wrapped_module.', '')
+    name = strip_fsdp_prefix(peft_name)
     name = name.replace('base_model.model.', '')
     name = name.replace('.base_layer.', '.')
     return name
@@ -132,7 +134,9 @@ class FSDPVLLMShardingManager(BaseShardingManager):
                 for k, v in params.items()
             }
         torch.cuda.empty_cache()
-        log_gpu_memory_usage('After staging state_dict to CPU in sharding manager', logger=logger)
+        log_gpu_memory_usage(
+            'After staging state_dict to CPU in sharding manager',
+            logger=logger)
         # Copy, not share memory
         load_format = 'hf' if self.full_params else 'dtensor'
         self.inference_engine.sync_model_weights(params, load_format=load_format)

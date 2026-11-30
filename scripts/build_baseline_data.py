@@ -45,7 +45,9 @@ def format_passages(docs: list) -> str:
     return out
 
 
-def _retrieve_passages(questions: list, args) -> list:
+def _retrieve_passages(
+    questions: list[str], args: argparse.Namespace
+) -> list[str]:
     """Return one passage block per question from the IVF index."""
     from search_r1.search.retrieval_server import Config, get_retriever
 
@@ -89,8 +91,6 @@ def main() -> None:
     parser.add_argument("--retriever_model",
                         default="intfloat/e5-base-v2")
     parser.add_argument("--topk", type=int, default=3)
-    parser.add_argument("--nprobe", type=int, default=512,
-                        help="informational; nprobe is baked into index")
     parser.add_argument("--batch_size", type=int, default=512)
     args = parser.parse_args()
 

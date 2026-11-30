@@ -16,10 +16,10 @@ make_naiverag_prefix = build_baseline_data.make_naiverag_prefix
 
 def format_gold_passages(pairs: list[tuple[str, str]]) -> str:
     """Format gold title and body pairs as the naive-RAG block."""
-    out = ""
-    for idx, (title, body) in enumerate(pairs):
-        out += f"Doc {idx + 1}(Title: {title}) {body}\n"
-    return out
+    return build_baseline_data.format_passages(
+        [{"document": {"contents": f"{title}\n{body}"}}
+         for title, body in pairs]
+    )
 
 
 def make_goldctx_record(

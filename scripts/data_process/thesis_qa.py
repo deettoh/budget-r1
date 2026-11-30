@@ -2,7 +2,10 @@
 
 import argparse
 import os
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
+
+if TYPE_CHECKING:
+    import datasets
 
 
 SUPPORTED_DATASETS = ("hotpotqa", "2wikimultihopqa", "musique")
@@ -17,9 +20,92 @@ def normalize_question(question: str) -> str:
     return question
 
 
-BUDGET_TEMPLATES = (
-    "think_first", "minimal", "reason_first", "soft", "budget_first",
+NATIVE_PROMPT = (
+    "Answer the given question. You must conduct reasoning inside <think> and "
+    "</think> first every time you get new information. After reasoning, if "
+    "you find you lack some knowledge, you can call a search engine by "
+    "<search> query </search> and it will return the top searched results "
+    "between <information> and </information>. You can search as many times "
+    "as your want. If you find no further external knowledge needed, you can "
+    "directly provide the answer inside <answer> and </answer>, without "
+    "detailed illustrations. For example, <answer> Beijing </answer>. "
+    "Question: {question}\n"
 )
+
+# insertion order sets BUDGET_TEMPLATES and the CLI choices
+BUDGET_PROMPTS = {
+    "think_first": (
+        "Answer the given question. First think inside <think> and </think> "
+        "about what the question asks and how many search calls it likely "
+        "needs. Then, before any search, output exactly one retrieval budget "
+        "as <budget>k</budget>, where k is an integer in [0, {max_budget}]. "
+        "Use k as the maximum number of search calls needed. After the "
+        "budget, you must conduct reasoning inside <think> and </think> first "
+        "every time you get new information. If you find you lack some "
+        "knowledge, you can call a search engine by <search> query </search>; "
+        "and it will return the top searched results between <information> "
+        "and </information>. You can search as many times as you want up to "
+        "the budget k. If you find no further external knowledge needed, you "
+        "can directly provide the answer inside <answer> and </answer> "
+        "without detailed illustrations. For example, <answer> Beijing "
+        "</answer>. Question: {question}\n"
+    ),
+    "minimal": (
+        "Answer the given question. You must conduct reasoning inside <think> "
+        "and </think> first every time you get new information. Before your "
+        "first search, declare your retrieval budget as <budget>k</budget>, "
+        "where k is an integer in [0, {max_budget}]. After reasoning, if you "
+        "find you lack some knowledge, you can call a search engine by "
+        "<search> query </search> and it will return the top searched results "
+        "between <information> and </information>. You can search as many "
+        "times as your want, up to your budget k. If you find no further "
+        "external knowledge needed, you can directly provide the answer "
+        "inside <answer> and </answer>, without detailed illustrations. For "
+        "example, <answer> Beijing </answer>. Question: {question}\n"
+    ),
+    "reason_first": (
+        "Answer the given question. First, think step by step inside <think> "
+        "and </think> about what the question is asking and what information "
+        "you will need. Based on that reasoning, decide how many searches you "
+        "will need and state it as <budget>k</budget>, an integer from 0 to "
+        "{max_budget}. Then, if you find you lack some knowledge, you can "
+        "call a search engine by <search> query </search> and it will return "
+        "the top searched results between <information> and </information>. "
+        "Continue reasoning inside <think> and </think> after each result. "
+        "You may search up to k times. When you have enough, provide the "
+        "final answer inside <answer> and </answer>, without detailed "
+        "illustrations. For example, <answer> Beijing </answer>. Question: "
+        "{question}\n"
+    ),
+    "soft": (
+        "Answer the given question. You must conduct reasoning inside <think> "
+        "and </think> first every time you get new information. As a rough "
+        "plan, first note about how many searches you expect to need as "
+        "<budget>k</budget>, an integer from 0 to {max_budget}; this is just "
+        "a guide. If you find you lack some knowledge, you can call a search "
+        "engine by <search> query </search> and it will return the top "
+        "searched results between <information> and </information>. You can "
+        "search as many times as needed, up to k. If you find no further "
+        "external knowledge needed, you can directly provide the answer "
+        "inside <answer> and </answer>, without detailed illustrations. For "
+        "example, <answer> Beijing </answer>. Question: {question}\n"
+    ),
+    "budget_first": (
+        "Answer the given question. Before reasoning or searching, you must "
+        "first output exactly one retrieval budget as <budget>k</budget>, "
+        "where k is an integer in [0, {max_budget}]. Use k as the maximum "
+        "number of search calls needed. After the budget, you must conduct "
+        "reasoning inside <think> and </think> first every time you get new "
+        "information. If you find you lack some knowledge, you can call a "
+        "search engine by <search> query </search>; and it will return the "
+        "top searched results between <information> and </information>. You "
+        "can search as many times as you want up to the budget k. If you find "
+        "no further external knowledge needed, you can directly provide the "
+        "answer inside <answer> and </answer> without detailed illustrations. "
+        "For example, <answer> Beijing </answer>. Question: {question}\n"
+    ),
+}
+BUDGET_TEMPLATES = tuple(BUDGET_PROMPTS)
 
 
 def make_search_prefix(
@@ -35,7 +121,7 @@ def make_search_prefix(
         require_budget: Flag for the instruction to declare
             <budget>k</budget> before the first search.
         max_budget: Upper bound quoted in the budget instructions.
-        budget_template: Key of the wording in BUDGET_TEMPLATES.
+        budget_template: Key of the wording in BUDGET_PROMPTS.
 
     Returns:
         The user-prompt prefix for one rollout.
@@ -48,76 +134,11 @@ def make_search_prefix(
             f"Unknown budget_template {budget_template!r}; "
             f"expected one of {BUDGET_TEMPLATES}"
         )
-    question = normalize_question(question)
-    if require_budget and budget_template == "minimal":
-        return (
-            "Answer the given question. "
-            "You must conduct reasoning inside <think> and </think> first every time you get new information. "
-            "Before your first search, declare your retrieval budget as <budget>k</budget>, "
-            f"where k is an integer in [0, {max_budget}]. "
-            "After reasoning, if you find you lack some knowledge, you can call a search engine by <search> query </search> "
-            "and it will return the top searched results between <information> and </information>. "
-            "You can search as many times as your want, up to your budget k. "
-            "If you find no further external knowledge needed, you can directly provide the answer inside <answer> and "
-            f"</answer>, without detailed illustrations. For example, <answer> Beijing </answer>. Question: {question}\n"
-        )
-    if require_budget and budget_template == "reason_first":
-        return (
-            "Answer the given question. First, think step by step inside <think> and </think> about what the "
-            "question is asking and what information you will need. Based on that reasoning, decide how many "
-            f"searches you will need and state it as <budget>k</budget>, an integer from 0 to {max_budget}. "
-            "Then, if you find you lack some knowledge, you can call a search engine by <search> query </search> "
-            "and it will return the top searched results between <information> and </information>. "
-            "Continue reasoning inside <think> and </think> after each result. You may search up to k times. "
-            "When you have enough, provide the final answer inside <answer> and </answer>, without detailed "
-            f"illustrations. For example, <answer> Beijing </answer>. Question: {question}\n"
-        )
-    if require_budget and budget_template == "budget_first":
-        return (
-            "Answer the given question. Before reasoning or searching, you must first output exactly one retrieval budget "
-            f"as <budget>k</budget>, where k is an integer in [0, {max_budget}]. "
-            "Use k as the maximum number of search calls needed. After the budget, "
-            "you must conduct reasoning inside <think> and </think> first every time you get new information. "
-            "If you find you lack some knowledge, you can call a search engine by <search> query </search>; "
-            "and it will return the top searched results between <information> and </information>. "
-            "You can search as many times as you want up to the budget k. "
-            "If you find no further external knowledge needed, you can directly provide the answer inside <answer> and "
-            f"</answer> without detailed illustrations. For example, <answer> Beijing </answer>. Question: {question}\n"
-        )
-    if require_budget and budget_template == "soft":
-        return (
-            "Answer the given question. "
-            "You must conduct reasoning inside <think> and </think> first every time you get new information. "
-            "As a rough plan, first note about how many searches you expect to need as <budget>k</budget>, "
-            f"an integer from 0 to {max_budget}; this is just a guide. "
-            "If you find you lack some knowledge, you can call a search engine by <search> query </search> "
-            "and it will return the top searched results between <information> and </information>. "
-            "You can search as many times as needed, up to k. "
-            "If you find no further external knowledge needed, you can directly provide the answer inside <answer> and "
-            f"</answer>, without detailed illustrations. For example, <answer> Beijing </answer>. Question: {question}\n"
-        )
-    if require_budget:
-        return (
-            "Answer the given question. First think inside <think> and </think> about what the question asks "
-            "and how many search calls it likely needs. Then, before any search, output exactly one retrieval budget "
-            f"as <budget>k</budget>, where k is an integer in [0, {max_budget}]. "
-            "Use k as the maximum number of search calls needed. After the budget, "
-            "you must conduct reasoning inside <think> and </think> first every time you get new information. "
-            "If you find you lack some knowledge, you can call a search engine by <search> query </search>; "
-            "and it will return the top searched results between <information> and </information>. "
-            "You can search as many times as you want up to the budget k. "
-            "If you find no further external knowledge needed, you can directly provide the answer inside <answer> and "
-            f"</answer> without detailed illustrations. For example, <answer> Beijing </answer>. Question: {question}\n"
-        )
-
-    return (
-        "Answer the given question. "
-        "You must conduct reasoning inside <think> and </think> first every time you get new information. "
-        "After reasoning, if you find you lack some knowledge, you can call a search engine by <search> query </search> "
-        "and it will return the top searched results between <information> and </information>. "
-        "You can search as many times as your want. "
-        "If you find no further external knowledge needed, you can directly provide the answer inside <answer> and "
-        f"</answer>, without detailed illustrations. For example, <answer> Beijing </answer>. Question: {question}\n"
+    template = BUDGET_PROMPTS[budget_template] if require_budget else (
+        NATIVE_PROMPT
+    )
+    return template.format(
+        question=normalize_question(question), max_budget=max_budget
     )
 
 
@@ -394,7 +415,7 @@ def make_rl_record(
             The gold_budget and gold_titles in extra_info are written
             either way.
         max_budget: Upper bound quoted in the budget instructions.
-        budget_template: Key of the wording in BUDGET_TEMPLATES.
+        budget_template: Key of the wording in BUDGET_PROMPTS.
 
     Returns:
         One record in the Search-R1 RL parquet format.
@@ -508,7 +529,7 @@ def filter_records_by_min_budget(
     return kept
 
 
-def load_named_dataset(data_source: str):
+def load_named_dataset(data_source: str) -> "datasets.DatasetDict":
     """Return the FlashRAG HuggingFace dataset for ``data_source``."""
     import datasets
 
@@ -531,7 +552,7 @@ def build_records(
         split: Split name to read from each dataset.
         require_budget: Flag for the budget instruction in the prompt.
         max_budget: Upper bound quoted in the budget instructions.
-        budget_template: Key of the wording in BUDGET_TEMPLATES.
+        budget_template: Key of the wording in BUDGET_PROMPTS.
 
     Returns:
         One record per example across every data source.

@@ -1,6 +1,6 @@
 """Loss-mask helpers for SFT self-distillation."""
 
-from typing import Sequence
+from typing import Optional, Sequence
 
 
 def find_subsequence(
@@ -57,7 +57,7 @@ def build_loss_mask(
     prompt_length: int,
     response_length: int,
     size: int,
-    response_info_keep: Sequence[int] = None,
+    response_info_keep: Optional[Sequence[int]] = None,
 ) -> list[int]:
     """Return the SFT loss mask aligned for next-token prediction.
 

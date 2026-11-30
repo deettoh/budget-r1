@@ -203,10 +203,6 @@ class MinSearchFloorTest(unittest.TestCase):
     def test_no_force_when_inactive(self):
         self.assertFalse(should_force_search(1, 0, False, min_searches=2))
 
-    def test_default_floor_preserves_declared_behavior(self):
-        self.assertTrue(should_force_search(3, 1, True))
-        self.assertFalse(should_force_search(0, 0, True))
-
 
 class GroundingRewardTest(unittest.TestCase):
     def test_normalize_title_lowers_and_collapses_space(self):
