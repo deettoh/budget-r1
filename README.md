@@ -37,9 +37,9 @@ This problem is addressed with the following mechanisms:
 
   Before reasoning or searching, the model emits an integer `k` in `[0, 5]`.
   The rollout environment treats `k` as a hard cap and blocks any search
-  beyond it, so an emergent behavior becomes a declared, enforceable
-  interface. A per-question budget is something a scalar training penalty
-  cannot express.
+  beyond it, so the number of searches, which Search-R1 leaves implicit,
+  becomes a declared and enforced cap. A scalar training penalty can't set a
+  separate cap for each question.
 
 - Cost-aware objective
 
@@ -54,7 +54,7 @@ This problem is addressed with the following mechanisms:
 
 All values in the table come from greedy decoding on 768 held-out questions
 drawn from HotpotQA, 2WikiMultiHopQA and MuSiQue. Every condition answers the
-same questions, so the comparisons are paired. The evaluation draw holds 1024
+same questions, so the comparisons are paired. The evaluation set holds 1024
 questions. The first 256 are the validation questions used for checkpoint
 selection and are excluded from the reported results.
 
@@ -114,15 +114,15 @@ Closed-book and naive RAG baselines, measured on the same 768 questions, give
 reference points for the agentic conditions. Both run the base
 Qwen2.5-3B-Instruct model without an adapter. Closed-book QA reaches F1 *.193*
 and naive top-3 RAG reaches *.204*, against *.315* for the 4-bit Search-R1
-baseline. Most of the answer quality therefore comes from the Search-R1
-baseline, which retrieves iteratively, and the Proposed condition adds a
-further *.027*, a difference that is not significant.
+baseline. Most of the gain over closed-book QA is therefore already present in
+the Search-R1 baseline, and the Proposed condition adds a further *.027*, a
+difference that is not significant.
 
 ## Method
 
-Each rollout runs a generate, act, observe loop in which the model emits one
-action per turn, and the environment truncates the response at the first
-closing tag and parses and dispatches the action.
+Each rollout is a loop of turns. In each turn the model generates a response,
+and the environment cuts it at the first closing tag and executes the action in
+that tag.
 
 - `<budget>k</budget>` declares the retrieval cap. It must come first when the
   planner is enabled. The environment rejects a search or answer before the
@@ -130,7 +130,7 @@ closing tag and parses and dispatches the action.
   continues the rollout.
 - `<search>query</search>` retrieves the top 3 passages unless the declared
   budget is already exhausted, in which case the call is blocked and counted.
-- `<answer>text</answer>` ends the episode.
+- `<answer>text</answer>` ends the rollout.
 
 The block below is a greedy rollout of the Proposed condition on a held-out
 HotpotQA question. The prompt is left out apart from the question, and each
@@ -189,8 +189,9 @@ Before RL, the Proposed condition and the matched control are both fine-tuned
 by self-distillation on the trajectories in which the frozen Search-R1
 checkpoint answered correctly. The two training sets differ only in the prompt
 and in a declaration prepended to each Proposed response. That declaration is
-the trajectory's own search count clamped to [0, 5]. The contrast therefore
-isolates the two mechanisms.
+the trajectory's own search count clamped to [0, 5]. Because both warm starts
+come from the same traces by the same procedure, the RL comparison between the
+two conditions isolates the two mechanisms.
 
 ### Objective
 
@@ -239,8 +240,8 @@ The Proposed condition uses these values.
 | c | cost weight in the advantage | .5 |
 
 An auxiliary cross-entropy loss, weighted .05, trains the declared digit toward
-the gold budget. Each ablation removes one component, and the comment block at
-the top of `train_grpo_budget.sh` lists the overrides.
+the gold budget. The comment block at the top of `train_grpo_budget.sh` lists
+the ablation overrides.
 
 ## Repository structure
 
@@ -318,7 +319,7 @@ python3 search_r1/search/index_builder.py --retrieval_method e5 \
 ```
 
 The builder names its output `e5_IVF4096,PQ192x8.index`, so rename it to
-`retrieval_data/e5_IVF.index`. Fix nprobe at 512 with
+`retrieval_data/e5_IVF.index`. Then write nprobe 512 into the index file with
 
 ```bash
 python3 scripts/set_nprobe.py --index retrieval_data/e5_IVF.index --nprobe 512
@@ -339,21 +340,20 @@ with `bash`.
 # build both RL parquets, budget-aware and native, from the same seed
 sbatch prepare_data.sh
 
-# frozen-checkpoint traces, after the edits in docs/reproducing.md
+# trace the frozen Search-R1 checkpoint for SFT data (see docs/reproducing.md)
 sbatch eval_greedy.sh
 python3 scripts/build_sft_data.py \
     --trace_dump outputs/premise_eval_sft_traces_native.json
 
-# warm start, then GRPO with both mechanisms enabled
+# Proposed condition, SFT warm start then GRPO with both mechanisms on
 sbatch train_sft.sh
 sbatch train_grpo_budget.sh
 
-# matched control, same settings with both mechanisms off
-# edit train_sft.sh for data/sft_native and verl_checkpoints/sft_control
+# matched control, with train_sft.sh edited as in docs/reproducing.md
 sbatch train_sft.sh
 sbatch train_grpo_control.sh
 
-# evaluate a checkpoint, once per condition
+# edit eval_greedy.sh and evaluate actor/best, once per condition
 sbatch eval_greedy.sh
 ```
 
@@ -385,13 +385,13 @@ in favor of the later checkpoint.
 ## Design notes
 
 - Budget calibration is a property of the sampled declaration distribution,
-  since greedy decoding takes the modal declaration, which collapses to 2 on
-  most questions and hides the variation across questions. The correlation
+  since greedy decoding picks the most likely declaration, 2 on most
+  questions, and so hides the variation across questions. The correlation
   above is therefore measured under sampling while the reported quality and
   cost figures are greedy.
-- The declared budget is supervised by the cross-entropy loss at the digit
-  position, not by the scalar reward alone, because a scalar penalty moves
-  the mean declaration but does not vary it per question.
+- A cross-entropy loss at the digit position supervises the declared budget
+  alongside the scalar reward, because a scalar penalty moves the mean
+  declaration but doesn't vary it per question.
 - Token cost is measured and reported but isn't charged, since only retrieval
   calls are priced, and the token saving is a downstream effect of issuing
   fewer of them.
@@ -405,7 +405,7 @@ in favor of the later checkpoint.
   FlashRAG doesn't provide a public test split with answers for these datasets.
 - The budget prompt adds a declaration of about seven generated tokens to each
   rollout, so TTC slightly favors the native-prompt conditions. Retrieved
-  tokens, which follow MRC, make up *77* of the *116*-token gap to the
+  tokens, which scale with MRC, make up *77* of the *116*-token gap to the
   Search-R1 baseline.
 - Part of the margin over the matched control comes from the control degrading
   through over-retrieval.
@@ -427,4 +427,5 @@ rollout and the retriever come from
 `search_r1/` also holds this work's new files.
 
 The contribution of this work is the budget-planning mechanism, the cost-aware
-objective, and the dataset, SFT and evaluation tooling under `scripts/`.
+objective, and the tooling under `scripts/` for dataset building, SFT and
+evaluation.
