@@ -34,6 +34,9 @@ from search_r1.budgeting import (
     validate_cost_reward_config,
 )
 
+RAY_OBJECT_STORE_BYTES = 4 * 1024 ** 3
+RAY_DISK_SPILL_THRESHOLD = 0.99
+
 
 def _select_rm_score_fn(data_source):
     if data_source in [
@@ -90,10 +93,10 @@ class RewardManager:
         """
         return BudgetRewardConfig(
             gamma=curriculum_gamma(
-                float(self.cost_reward_config.get("gamma", 0.01)),
+                float(self.cost_reward_config["gamma"]),
                 force_active,
             ),
-            delta=float(self.cost_reward_config.get("delta", 0.0)),
+            delta=float(self.cost_reward_config["delta"]),
         )
 
     def _token_costs(self, data_item, prompt_length) -> tuple[int, int]:
@@ -238,12 +241,14 @@ class RewardManager:
             declared_budget_raw = self._scalar_batch_value(
                 data_item,
                 "declared_budget",
-                (self.cost_reward_config or {}).get("max_budget", 5)
+                self.cost_reward_config["max_budget"]
                 if isinstance(self.cost_reward_config, dict)
                 else -1,
             )
             declared_budget = (
-                int(declared_budget_raw) if declared_budget_raw is not None else -1
+                int(declared_budget_raw)
+                if declared_budget_raw is not None
+                else -1
             )
             gold_budget = self._gold_budget(data_item)
 
@@ -252,7 +257,9 @@ class RewardManager:
             if self._cost_reward_enabled():
                 effective_budget = declared_budget
                 if effective_budget < 0:
-                    effective_budget = int(self.cost_reward_config.get("max_budget", 5))
+                    effective_budget = int(
+                        self.cost_reward_config["max_budget"]
+                    )
                 answer_reward = self._cost_answer_reward(answer_score, qa)
                 if self._grounding_enabled():
                     retrieved_text = self._retrieved_text(
@@ -340,7 +347,11 @@ def main(config):
             try:
                 return _orig_listdir(path)
             except PermissionError:
-                p = path.decode(errors="replace") if isinstance(path, bytes) else str(path)
+                p = (
+                    path.decode(errors="replace")
+                    if isinstance(path, bytes)
+                    else str(path)
+                )
                 if p.startswith("/dev") or p.startswith("/proc"):
                     return []
                 raise
@@ -351,7 +362,9 @@ def main(config):
         os.environ.setdefault("NCCL_DEBUG", "WARN")
 
         # disable Ray's child killer because it SIGABRTs reading /proc
-        os.environ.setdefault("RAY_kill_child_processes_on_worker_exit", "false")
+        os.environ.setdefault(
+            "RAY_kill_child_processes_on_worker_exit", "false"
+        )
 
         # skip Ray's TPU probe because it lists /dev/vfio in the worker
         os.environ.setdefault(
@@ -374,9 +387,11 @@ def main(config):
         # raise the spill guard so a shared /tmp at 95% won't SIGBUS
         ray.init(
             address="local",
-            object_store_memory=4 * 1024 ** 3,
-            _plasma_directory="/tmp",
-            _system_config={"local_fs_capacity_threshold": 0.99},
+            object_store_memory=RAY_OBJECT_STORE_BYTES,
+            _plasma_directory="/tmp",  # noqa: S108 HPC restricts /dev/shm
+            _system_config={
+                "local_fs_capacity_threshold": RAY_DISK_SPILL_THRESHOLD
+            },
         )
 
     ray.get(main_task.remote(config))
@@ -424,6 +439,7 @@ def _maybe_resume_adapter(config) -> None:
         print("[resume] no checkpoint found, starting fresh")
         return
     path, step = latest
+    # the workers read this config, so rewrite it before they start
     config.actor_rollout_ref.model.lora.adapter_path = path
     # skip lr re-warmup because the first window already warmed up
     config.actor_rollout_ref.actor.optim.lr_warmup_steps_ratio = 0.0
@@ -512,7 +528,9 @@ def main_task(config):
         mapping[Role.RewardModel] = global_pool_id
 
     reward_fn = RewardManager(
-        tokenizer=tokenizer, num_examine=0, cost_reward_config=config.cost_reward
+        tokenizer=tokenizer,
+        num_examine=0,
+        cost_reward_config=config.cost_reward,
     )
 
     # Note that we always use function-based RM for validation

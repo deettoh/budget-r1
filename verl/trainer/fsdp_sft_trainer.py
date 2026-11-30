@@ -113,7 +113,8 @@ class FSDPSFTTrainer(object):
                                         response_dict_keys=config.data.get('response_dict_keys', None),
                                         max_length=config.data.max_length,
                                         truncation=config.data.truncation,
-                                        mask_information_spans=config.data.get('mask_information_spans', False))
+                                        mask_information_spans=config.data.get(
+                                            'mask_information_spans', False))
         self.val_dataset = SFTDataset(parquet_files=config.data.val_files,
                                       tokenizer=self.tokenizer,
                                       prompt_key=config.data.prompt_key,
@@ -122,7 +123,8 @@ class FSDPSFTTrainer(object):
                                       response_dict_keys=config.data.get('response_dict_keys', None),
                                       max_length=config.data.max_length,
                                       truncation=config.data.truncation,
-                                      mask_information_spans=config.data.get('mask_information_spans', False))
+                                      mask_information_spans=config.data.get(
+                                          'mask_information_spans', False))
 
         # build dataloader
         rank = self.device_mesh.get_rank()

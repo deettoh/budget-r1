@@ -15,6 +15,10 @@ from search_r1.budgeting import (
     should_force_search,
 )
 
+# untrained policies write long queries, so cap the encoder input
+RETRIEVAL_QUERY_MAX_TOKENS = 64
+
+
 @dataclass
 class GenerationConfig:
     max_turns: int
@@ -32,7 +36,6 @@ class GenerationConfig:
     retriever_model: str = "intfloat/e5-base-v2"
     faiss_gpu: bool = True
     retrieval_batch_size: int = 512
-    faiss_nprobe: int = None
     enable_budget_planner: bool = False
     max_budget: int = 5
     min_searches: int = 0
@@ -80,7 +83,10 @@ class LLMGenerationManager:
 
         truncated_responses = []
         for resp in responses_str:
-            stop_positions = [(resp.find(tag) + len(tag), tag) for tag in stop_tags if tag in resp]
+            stop_positions = [
+                (resp.find(tag) + len(tag), tag)
+                for tag in stop_tags if tag in resp
+            ]
             if stop_positions:
                 stop_pos, _ = min(stop_positions, key=lambda item: item[0])
                 truncated_responses.append(resp[:stop_pos])
@@ -261,9 +267,12 @@ class LLMGenerationManager:
         turns_stats = torch.ones(gen_batch.batch['input_ids'].shape[0], dtype=torch.int)
         valid_action_stats = torch.zeros(gen_batch.batch['input_ids'].shape[0], dtype=torch.int)
         valid_search_stats = torch.zeros(gen_batch.batch['input_ids'].shape[0], dtype=torch.int)
-        declared_budgets = [-1 for _ in range(gen_batch.batch['input_ids'].shape[0])]
-        search_counts = [0 for _ in range(gen_batch.batch['input_ids'].shape[0])]
-        blocked_search_counts = [0 for _ in range(gen_batch.batch['input_ids'].shape[0])]
+        declared_budgets = [
+            -1 for _ in range(gen_batch.batch['input_ids'].shape[0])]
+        search_counts = [
+            0 for _ in range(gen_batch.batch['input_ids'].shape[0])]
+        blocked_search_counts = [
+            0 for _ in range(gen_batch.batch['input_ids'].shape[0])]
         active_num_list = [active_mask.sum().item()]
         rollings = gen_batch
 
@@ -372,12 +381,16 @@ class LLMGenerationManager:
         print("ACTIVE_TRAJ_NUM:", active_num_list)
         
         rollout_stats = {
-            'declared_budget': torch.tensor(declared_budgets, dtype=torch.long),
-            'valid_search_count': torch.tensor(search_counts, dtype=torch.long),
-            'blocked_search_count': torch.tensor(blocked_search_counts, dtype=torch.long),
+            'declared_budget': torch.tensor(
+                declared_budgets, dtype=torch.long),
+            'valid_search_count': torch.tensor(
+                search_counts, dtype=torch.long),
+            'blocked_search_count': torch.tensor(
+                blocked_search_counts, dtype=torch.long),
         }
 
-        return self._compose_final_output(original_left_side, original_right_side, meta_info, rollout_stats)
+        return self._compose_final_output(
+            original_left_side, original_right_side, meta_info, rollout_stats)
 
     def _compose_final_output(self, left_side: Dict,
                             right_side: Dict,
@@ -425,7 +438,8 @@ class LLMGenerationManager:
 
     def _build_budget_mask_tensor(self, prompt_ids: torch.Tensor,
                                   responses: torch.Tensor,
-                                  declared_budgets: torch.Tensor) -> torch.Tensor:
+                                  declared_budgets: torch.Tensor,
+                                  ) -> torch.Tensor:
         """Return a 0/1 mask over each row's budget declaration."""
         prompt_mask = torch.zeros_like(prompt_ids)
         response_mask = torch.zeros_like(responses)
@@ -475,6 +489,7 @@ class LLMGenerationManager:
         cur_actions, contents = self.postprocess_predictions(predictions)
         next_obs, dones, valid_action, is_search = [], [], [], []
         
+        # run_llm_loop reads these lists back, so update in place
         if declared_budgets is None:
             declared_budgets = [-1 for _ in predictions]
         if search_counts is None:
@@ -493,9 +508,12 @@ class LLMGenerationManager:
             for i, (action, content) in enumerate(zip(cur_actions, contents)):
                 if action != 'search':
                     continue
-                if self.config.enable_budget_planner and declared_budgets[i] >= 0 and search_counts[i] >= _effective_cap(i):
+                if (self.config.enable_budget_planner
+                        and declared_budgets[i] >= 0
+                        and search_counts[i] >= _effective_cap(i)):
                     continue
-                if self.config.enable_budget_planner and declared_budgets[i] < 0:
+                if (self.config.enable_budget_planner
+                        and declared_budgets[i] < 0):
                     continue
                 search_queries.append(content)
         if do_search:
@@ -514,19 +532,29 @@ class LLMGenerationManager:
             else:
                 if action == 'budget':
                     if not self.config.enable_budget_planner:
-                        next_obs.append('\nBudget declarations are not enabled for this run. Continue with <think>, <search>, or <answer>.\n')
+                        next_obs.append(
+                            '\nBudget declarations are not enabled for this '
+                            'run. Continue with <think>, <search>, or '
+                            '<answer>.\n')
                         dones.append(0)
                         valid_action.append(0)
                         is_search.append(0)
                     elif declared_budgets[i] >= 0:
-                        next_obs.append('\nA retrieval budget was already declared. Continue reasoning, searching, or answer now.\n')
+                        next_obs.append(
+                            '\nA retrieval budget was already declared. '
+                            'Continue reasoning, searching, or answer now.\n')
                         dones.append(0)
                         valid_action.append(0)
                         is_search.append(0)
                     else:
-                        budget = parse_budget_declaration(f'<budget>{contents[i]}</budget>', max_budget=self.config.max_budget)
+                        budget = parse_budget_declaration(
+                            f'<budget>{contents[i]}</budget>',
+                            max_budget=self.config.max_budget)
                         if budget is None:
-                            next_obs.append(f'\nThe budget must be an integer from 0 to {self.config.max_budget} inside <budget> and </budget>. Let me try again.\n')
+                            next_obs.append(
+                                '\nThe budget must be an integer from 0 to '
+                                f'{self.config.max_budget} inside <budget> '
+                                'and </budget>. Let me try again.\n')
                             dones.append(0)
                             valid_action.append(0)
                             is_search.append(0)
@@ -536,8 +564,13 @@ class LLMGenerationManager:
                             dones.append(0)
                             valid_action.append(1)
                             is_search.append(0)
-                elif self.config.enable_budget_planner and declared_budgets[i] < 0:
-                    next_obs.append(f'\nBefore searching or answering, I must declare a retrieval budget from 0 to {self.config.max_budget} using <budget>k</budget>.\n')
+                elif (self.config.enable_budget_planner
+                        and declared_budgets[i] < 0):
+                    next_obs.append(
+                        '\nBefore searching or answering, I must declare a '
+                        'retrieval budget from 0 to '
+                        f'{self.config.max_budget} using '
+                        '<budget>k</budget>.\n')
                     dones.append(0)
                     valid_action.append(0)
                     is_search.append(0)
@@ -570,9 +603,13 @@ class LLMGenerationManager:
                         dones.append(0)
                         valid_action.append(0)
                         is_search.append(0)
-                    elif self.config.enable_budget_planner and search_counts[i] >= _effective_cap(i):
+                    elif (self.config.enable_budget_planner
+                            and search_counts[i] >= _effective_cap(i)):
                         blocked_search_counts[i] += 1
-                        next_obs.append('\nThe declared retrieval budget is exhausted. I must answer using the evidence already available.\n')
+                        next_obs.append(
+                            '\nThe declared retrieval budget is exhausted. '
+                            'I must answer using the evidence already '
+                            'available.\n')
                         dones.append(0)
                         valid_action.append(0)
                         is_search.append(0)
@@ -648,7 +685,8 @@ If I want to give the final answer, I should put the answer between <answer> and
             )
             return {
                 "result": [
-                    [{"document": doc, "score": score} for doc, score in zip(single_result, single_scores)]
+                    [{"document": doc, "score": score}
+                     for doc, score in zip(single_result, single_scores)]
                     for single_result, single_scores in zip(results, scores)
                 ]
             }
@@ -672,8 +710,7 @@ If I want to give the final answer, I should put the answer between <answer> and
             faiss_gpu=self.config.faiss_gpu,
             retrieval_model_path=self.config.retriever_model,
             retrieval_pooling_method="mean",
-            # untrained policies write long queries, so cap them at 64
-            retrieval_query_max_length=64,
+            retrieval_query_max_length=RETRIEVAL_QUERY_MAX_TOKENS,
             retrieval_use_fp16=True,
             retrieval_batch_size=self.config.retrieval_batch_size,
         )

@@ -569,7 +569,6 @@ class RayPPOTrainer(object):
             retriever_model=self.config.retriever.model_path,
             faiss_gpu=self.config.retriever.faiss_gpu,
             retrieval_batch_size=self.config.retriever.batch_size,
-            faiss_nprobe=self.config.retriever.get('faiss_nprobe', None),
             enable_budget_planner=self.config.budget_planner.enabled,
             max_budget=self.config.budget_planner.max_budget,
             min_searches=self.config.budget_planner.get(
@@ -703,7 +702,9 @@ class RayPPOTrainer(object):
 
         metric_dict = {}
         for data_source, rewards in data_source_reward.items():
-            metric_dict[f"val/test_score/{data_source}"] = float(np.mean(rewards))
+            metric_dict[f"val/test_score/{data_source}"] = float(
+                np.mean(rewards)
+            )
 
         per_sample = val_per_sample
         if per_sample:
@@ -740,7 +741,9 @@ class RayPPOTrainer(object):
                     bucket["ttc"].append(ttc)
                     bucket["generated_tokens"].append(entry["generated_tokens"])
                     bucket["retrieved_tokens"].append(entry["retrieved_tokens"])
-                    bucket["has_answer"].append(1.0 if entry["has_answer"] else 0.0)
+                    bucket["has_answer"].append(
+                        1.0 if entry["has_answer"] else 0.0
+                    )
                     if entry.get("declared_budget", -1) >= 0:
                         bucket["declared_budget"].append(entry["declared_budget"])
 
@@ -1035,11 +1038,8 @@ class RayPPOTrainer(object):
         )
         previous = None
         if os.path.exists(marker_path):
-            try:
-                with open(marker_path) as fh:
-                    previous = json.load(fh).get("value")
-            except (OSError, ValueError, json.JSONDecodeError):
-                previous = None
+            with open(marker_path) as fh:
+                previous = json.load(fh)["value"]
 
         if not is_new_best(current, previous):
             return
@@ -1055,7 +1055,9 @@ class RayPPOTrainer(object):
             if not os.path.isdir(step_path):
                 return
 
-        best_path = os.path.join(self.config.trainer.default_local_dir, "actor", "best")
+        best_path = os.path.join(
+            self.config.trainer.default_local_dir, "actor", "best"
+        )
         if os.path.isdir(best_path):
             shutil.rmtree(best_path)
         shutil.copytree(step_path, best_path)
@@ -1070,7 +1072,10 @@ class RayPPOTrainer(object):
                 fh,
                 indent=2,
             )
-        print(f"[trainer] new best by {key}: {current:.6f} (step {self.global_steps})")
+        print(
+            f"[trainer] new best by {key}: {current:.6f}"
+            f" (step {self.global_steps})"
+        )
 
     def _balance_batch(self, batch: DataProto, metrics, logging_prefix="global_seqlen"):
         """Reorder the data on single controller such that each dp rank gets similar total tokens"""
@@ -1153,7 +1158,6 @@ class RayPPOTrainer(object):
             retriever_model=self.config.retriever.model_path,
             faiss_gpu=self.config.retriever.faiss_gpu,
             retrieval_batch_size=self.config.retriever.batch_size,
-            faiss_nprobe=self.config.retriever.get('faiss_nprobe', None),
             enable_budget_planner=self.config.budget_planner.enabled,
             max_budget=self.config.budget_planner.max_budget,
             min_searches=self.config.budget_planner.get(
@@ -1369,7 +1373,8 @@ class RayPPOTrainer(object):
                     if (
                         self.val_reward_fn is not None
                         and self.config.trainer.test_freq > 0
-                        and self.global_steps % self.config.trainer.test_freq == 0
+                        and self.global_steps
+                        % self.config.trainer.test_freq == 0
                     ):
                         with _timer("testing", timing_raw):
                             val_metrics = self._validate()
@@ -1377,7 +1382,8 @@ class RayPPOTrainer(object):
 
                     if (
                         self.config.trainer.save_freq > 0
-                        and self.global_steps % self.config.trainer.save_freq == 0
+                        and self.global_steps
+                        % self.config.trainer.save_freq == 0
                     ):
                         with _timer("save_checkpoint", timing_raw):
                             self._save_checkpoint()

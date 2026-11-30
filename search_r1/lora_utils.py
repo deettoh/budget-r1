@@ -1,6 +1,7 @@
 """Torch-free helpers for LoRA adapter save and resume."""
 
 import os
+from typing import Mapping
 
 _FSDP_PREFIX = "_fsdp_wrapped_module."
 ADAPTER_WEIGHTS_FILE = "adapter_model.safetensors"
@@ -38,7 +39,9 @@ def insert_adapter_name(
     return renamed
 
 
-def resolve_adapter_path(lora_config) -> str | None:
+def resolve_adapter_path(
+    lora_config: Mapping[str, object] | None,
+) -> str | None:
     """Return a validated adapter dir to resume from, else None.
 
     Args:
@@ -48,6 +51,7 @@ def resolve_adapter_path(lora_config) -> str | None:
         The expanded adapter directory, or None when no path is set.
 
     Raises:
+        TypeError: If adapter_path is set but is not a string.
         FileNotFoundError: If a path is configured but its adapter
             files are missing.
     """
@@ -56,6 +60,9 @@ def resolve_adapter_path(lora_config) -> str | None:
     path = lora_config.get("adapter_path", None)
     if not path:
         return None
+    if not isinstance(path, str):
+        raise TypeError(
+            f"lora.adapter_path must be a string, got {path!r}")
     path = os.path.expanduser(path)
     required = (ADAPTER_WEIGHTS_FILE, ADAPTER_CONFIG_FILE)
     missing = [

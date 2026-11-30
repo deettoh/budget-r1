@@ -1,6 +1,6 @@
 """SFT dataset with response-only loss and retrieved-span masking."""
 
-from typing import List, Union
+from typing import TYPE_CHECKING, List, Optional, Tuple, Union
 
 import pandas as pd
 import torch
@@ -11,6 +11,9 @@ from verl.utils.model import compute_position_id_with_mask
 
 from search_r1.sft_masking import build_loss_mask, information_span_flags
 
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizerBase
+
 
 class SFTDataset(Dataset):
     """Prompt/response SFT dataset with retrieved-span loss masking."""
@@ -18,15 +21,19 @@ class SFTDataset(Dataset):
     def __init__(
         self,
         parquet_files: Union[str, List[str]],
-        tokenizer,
+        tokenizer: "PreTrainedTokenizerBase",
         prompt_key: str = "prompt",
-        prompt_dict_keys=None,
+        prompt_dict_keys: Optional[List[str]] = None,
         response_key: str = "response",
-        response_dict_keys=None,
+        response_dict_keys: Optional[List[str]] = None,
         max_length: int = 1024,
         truncation: str = "error",
         mask_information_spans: bool = False,
     ) -> None:
+        if prompt_dict_keys is not None or response_dict_keys is not None:
+            raise ValueError(
+                "prompt_dict_keys and response_dict_keys are unsupported"
+            )
         if not isinstance(parquet_files, (list, tuple)):
             parquet_files = [parquet_files]
         self.parquet_files = list(parquet_files)
@@ -55,7 +62,9 @@ class SFTDataset(Dataset):
     def __len__(self) -> int:
         return len(self.prompts)
 
-    def _pad_or_truncate(self, input_ids, attention_mask):
+    def _pad_or_truncate(
+        self, input_ids: torch.Tensor, attention_mask: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
         """Right-pad to max_length, else raise or keep the head."""
         seq_len = input_ids.shape[0]
         if seq_len < self.max_length:

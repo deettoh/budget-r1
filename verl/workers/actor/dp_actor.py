@@ -272,7 +272,8 @@ class DataParallelPPOActor(BasePPOActor):
         log_probs_lst = []
         for micro_batch in micro_batches:
             with torch.no_grad():
-                _, log_probs, _ = self._forward_micro_batch(micro_batch, temperature=temperature)
+                _, log_probs, _ = self._forward_micro_batch(
+                    micro_batch, temperature=temperature)
             log_probs_lst.append(log_probs)
         log_probs = torch.concat(log_probs_lst, dim=0)
 

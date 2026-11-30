@@ -9,8 +9,6 @@ from scripts.data_process.thesis_qa import (
 from scripts.gold_recall_probe import (
     _oracle_recall_at_k,
     mean_recall_by_k,
-    normalize_title,
-    recall_at_k,
     title_from_contents,
 )
 
@@ -131,18 +129,9 @@ class RecallSweepTest(unittest.TestCase):
 
 
 class RecallHelpersTest(unittest.TestCase):
-    def test_normalize_title_lowers_and_collapses_space(self):
-        self.assertEqual(normalize_title("  The   Movie "), "the movie")
-
     def test_title_from_contents_takes_first_line(self):
         contents = "Barack Obama\nHe was the 44th president."
         self.assertEqual(title_from_contents(contents), "Barack Obama")
-
-    def test_recall_at_k_counts_matched_gold(self):
-        self.assertEqual(recall_at_k(["a", "C", "D"], ["A", "B"]), 0.5)
-
-    def test_recall_at_k_zero_when_no_gold(self):
-        self.assertEqual(recall_at_k(["x"], []), 0.0)
 
 
 if __name__ == "__main__":

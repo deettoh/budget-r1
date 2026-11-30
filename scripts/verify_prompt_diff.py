@@ -15,12 +15,12 @@ if len(a) != len(b):
     sys.exit("ABORT: row counts differ; not row-aligned")
 
 
-def question_of(row):
+def question_of(row: pd.Series) -> str:
     """Return the question text carried by a prompt row."""
     return row["prompt"][0]["content"].split("Question:")[-1].strip()
 
 
-def gold_of(row):
+def gold_of(row: pd.Series) -> int:
     """Return the gold budget stored in a row's extra_info."""
     return int(row["extra_info"]["gold_budget"])
 

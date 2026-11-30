@@ -61,7 +61,8 @@ class Tracking(object):
             if backend is None or default_backend in backend:
                 logger_instance.log(data=data, step=step)
 
-    def finish(self):
+    def finish(self) -> None:
+        """End the wandb and mlflow runs."""
         # without finish() wandb marks the exited run "crashed"
         if 'wandb' in self.logger:
             self.logger['wandb'].finish()
