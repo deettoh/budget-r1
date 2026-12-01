@@ -293,9 +293,13 @@ conda create -n searchr1 python=3.10
 conda activate searchr1
 pip install torch==2.4.0 --index-url https://download.pytorch.org/whl/cu121
 conda install -c pytorch -c nvidia faiss-gpu=1.8.0
-pip install -r requirements.txt
 pip install -e .
+pip install flash-attn --no-build-isolation
 ```
+
+`pip install -e .` installs the dependencies listed in `pyproject.toml`.
+flash-attn installs separately with `--no-build-isolation` because its build
+imports torch.
 
 The reported runs used torch 2.4.0 with CUDA 12.1, transformers 4.47.1,
 peft 0.19.1, bitsandbytes 0.43.3, vllm 0.6.3, flash-attn 2.6.3,
