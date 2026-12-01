@@ -56,6 +56,7 @@ Modified from veRL:
     verl/utils/reward_score/qa_metrics.py  F1 and cost-efficiency score
     verl/utils/torch_functional.py         chunked log-prob computation
     verl/utils/tracking.py                 logger backend handling
+    pyproject.toml                         package metadata and dependencies
 
 Modified from Search-R1:
 
