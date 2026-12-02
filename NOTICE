@@ -10,22 +10,32 @@ Third-party components
 ================================================================
 
 veRL (Volcano Engine Reinforcement Learning for LLM)
-Copyright 2024 Bytedance Ltd. and/or its affiliates
+Copyright 2023-2024 Bytedance Ltd. and/or its affiliates
 Licensed under the Apache License, Version 2.0
 https://github.com/volcengine/verl
 
     Vendored under verl/. Supplies the GRPO and PPO trainers, the
     distributed worker and sharding layer, and the Hydra config system.
+    VERL_README.md is its readme and Notice.txt its original notice.
 
 Search-R1
 Copyright the Search-R1 authors (Jin et al., 2025)
 Licensed under the Apache License, Version 2.0
 https://github.com/PeterGriffinJin/Search-R1
 
-    Vendored under search_r1/, scripts/data_process/nq*.py,
-    scripts/qa_search_*_merge.py, example/, and the upstream
-    train_ppo.sh and train_grpo.sh. Supplies the agentic retrieval
-    rollout, the retriever server, and the reward baseline.
+    Supplies the agentic retrieval rollout, the retriever server, and
+    the reward baseline. SEARCH_R1_README.md is its readme. Vendored
+    under the following paths:
+
+    search_r1/, example/, scripts/nq_hotpotqa/
+    scripts/data_process/nq*.py
+    scripts/data_process/qa_search_*_merge.py
+    scripts/download.py, scripts/download.sh
+    scripts/upload.py, scripts/upload.sh
+    docs/experiment_log.md, docs/multinode.md, docs/retriever.md
+    public/head.png, logo.png, main.png, multi-turn.png,
+    single-turn.png, status.png, worker.png, llama32-3b.png
+    infer.py, retrieval_launch.sh, train_ppo.sh, train_grpo.sh
 
 ================================================================
 Modifications
@@ -50,11 +60,9 @@ Modified from veRL:
                                            budget-excluded KL
     verl/workers/fsdp_workers.py           4-bit QLoRA base loading
     verl/workers/sharding_manager/fsdp_vllm.py  dequantised merge
-    verl/utils/dataset/sft_dataset.py      SFT dataset with loss masking
     verl/utils/dataset/__init__.py         export the SFT dataset
     verl/utils/distributed.py              Slurm to PyTorch env bridge
-    verl/utils/reward_score/qa_metrics.py  F1 and cost-efficiency score
-    verl/utils/torch_functional.py         chunked log-prob computation
+    verl/utils/torch_functional.py        chunked log-prob computation
     verl/utils/tracking.py                 logger backend handling
     pyproject.toml                         package metadata and dependencies
 
@@ -63,6 +71,11 @@ Modified from Search-R1:
     search_r1/llm_agent/generation.py      budget parsing and hard cap
                                            enforcement in the rollout
     search_r1/search/retrieval_server.py   local index configuration
+    README.md                              project readme, with the
+                                           upstream text in
+                                           SEARCH_R1_README.md
+    .gitignore                             local experiment and cluster
+                                           paths
 
 New files authored for this work:
 
@@ -70,6 +83,8 @@ New files authored for this work:
     search_r1/sft_masking.py               SFT response-span masking
     search_r1/lora_utils.py                QLoRA adapter resolution
     search_r1/resume_utils.py              warm restart from checkpoint
+    verl/utils/dataset/sft_dataset.py      SFT dataset with loss masking
+    verl/utils/reward_score/qa_metrics.py  F1 and cost-efficiency score
     scripts/data_process/thesis_qa.py      dataset builder
     scripts/build_sft_data.py              SFT trace distillation
     scripts/paired_significance.py         paired significance testing
