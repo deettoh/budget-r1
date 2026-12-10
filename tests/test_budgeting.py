@@ -317,7 +317,7 @@ class ValidateCostRewardConfigTest(unittest.TestCase):
             {"enabled": True, "cost_in_advantage": 0.5}
         )
 
-    def test_rejects_couplings_without_a_cost_signal(self):
+    def test_rejects_couplings_without_a_cost_signal(self) -> None:
         for cfg in ({"enabled": True}, {"enabled": True,
                                         "cost_in_advantage": 0.0},
                     {"enabled": True, "cost_in_advantage": 0.0,
@@ -325,7 +325,7 @@ class ValidateCostRewardConfigTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_cost_reward_config(cfg)
 
-    def test_accepts_zero_cost_weight_with_zero_couplings(self):
+    def test_accepts_zero_cost_weight_with_zero_couplings(self) -> None:
         cfg = {"enabled": True, "cost_in_advantage": 0.0,
                "gamma": 0.0, "delta": 0.0}
         try:

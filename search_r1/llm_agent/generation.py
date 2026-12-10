@@ -2,7 +2,7 @@ import torch
 import re
 from collections import defaultdict
 import os
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Optional, Tuple
 from dataclasses import dataclass
 from .tensor_helper import TensorHelper, TensorConfig
 from verl import DataProto
@@ -466,7 +466,7 @@ class LLMGenerationManager:
         search_counts=None,
         blocked_search_counts=None,
         force_search_active=False,
-    ) -> List[str]:
+    ) -> Tuple[List[str], List[int], List[int], List[int]]:
         """
         Execute predictions across multiple environments.
         NOTE: the function is the actual `step` function in the environment
@@ -631,7 +631,9 @@ If I want to give the final answer, I should put the answer between <answer> and
             
         return next_obs, dones, valid_action, is_search
 
-    def postprocess_predictions(self, predictions: List[Any]) -> Tuple[List[int], List[bool]]:
+    def postprocess_predictions(
+        self, predictions: List[Any]
+    ) -> Tuple[List[Optional[str]], List[str]]:
         """
         Process (text-based) predictions from llm into actions and validity flags.
         
