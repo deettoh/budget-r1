@@ -35,7 +35,7 @@ def load_corpus(corpus_path: str):
         Documents in file order, blank lines skipped.
     """
     # datasets.load_dataset writes an arrow cache past the disk quota
-    # file order kept so corpus[doc_id] matches the index row
+    # corpus[doc_id] must match the FAISS index row
     corpus = []
     with open(corpus_path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -415,5 +415,4 @@ if __name__ == "__main__":
     # 2) Instantiate a global retriever so it is loaded once and reused.
     retriever = get_retriever(config)
     
-    # 3) Launch the server. By default, it listens on http://127.0.0.1:8000
     uvicorn.run(app, host="0.0.0.0", port=8000)
