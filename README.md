@@ -326,10 +326,12 @@ The builder names its output `e5_IVF4096,PQ192x8.index`, so rename it to
 `retrieval_data/e5_IVF.index`. Every search probes 32 of the 4096 lists, as
 in all the reported runs, whatever nprobe the index file stores.
 
-Data preparation and the analysis scripts run on CPU. `thesis_qa.py` needs
-`datasets`, both `verify_gold_titles.py` and `build_sft_data.py` need
-`pandas`, `paired_significance.py` needs `numpy`, and `analyze_baselines.py`
-uses only the standard library.
+Data preparation and the analysis scripts run on CPU, apart from the
+`naiverag` mode of `build_baseline_data.py`, which loads the E5 encoder on a
+GPU. `thesis_qa.py` needs `datasets`. `verify_gold_titles.py`,
+`build_sft_data.py` and `build_baseline_data.py` need `pandas`.
+`paired_significance.py` needs `numpy`, and `analyze_baselines.py` uses only
+the standard library.
 
 ## Reproducing
 
@@ -367,21 +369,20 @@ stage and the command that builds the comparison table.
 python3 -m unittest discover -s tests
 ```
 
-Without torch, `test_advantage` errors on import, the torch cases in
-`test_chunked_logprob` and `test_resume_utils` are skipped, and every other
-test passes. The tests cover reward math, budget parsing, prompt
-construction, dataset transforms, the GRPO advantage, and the analysis
-scripts.
+Where torch isn't installed, tests that need it error on import or are
+skipped. The tests cover reward math, budget parsing, prompt construction,
+dataset transforms, the GRPO advantage, and the analysis scripts.
 
 ## Experimental setup
 
-All trained conditions use the same setup, with Search-R1 3B-Instruct as the
-base, a 4-bit QLoRA adapter, E5-base-v2 retrieval over the 2018 Wikipedia
-corpus at top 3, GRPO group size 5, learning rate 5e-6, KL coefficient 0.01,
-8 turns maximum, and 40 training steps.
+All trained conditions use the same setup, with the released Search-R1
+3B-Instruct checkpoint as the base, a 4-bit QLoRA adapter, E5-base-v2
+retrieval over the 2018 Wikipedia corpus at top 3, GRPO group size 5,
+learning rate 5e-6, KL coefficient 0.01, 8 turns maximum, and 40 training
+steps.
 
-Every condition selects its best checkpoint on validation F1, with ties broken
-in favor of the later checkpoint.
+Every trained condition selects its best checkpoint on validation F1, with
+ties broken in favor of the later checkpoint.
 
 ## Design notes
 
