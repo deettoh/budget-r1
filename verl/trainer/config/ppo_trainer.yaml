@@ -190,7 +190,7 @@ cost_reward:
   answer_metric: em  # em | f1 | em_f1
   max_budget: ${budget_planner.max_budget}
   grounding: {enabled: false, lam: 0.0}  # adds lam * gold-title recall
-  cost_in_advantage: 0.0  # z(cost) in advantage, must be >0 if enabled
+  cost_in_advantage: 0.0  # z(cost) in advantage, >0 if enabled with gamma or delta
 
 algorithm:
   gamma: 1.0

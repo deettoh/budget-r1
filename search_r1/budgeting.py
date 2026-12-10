@@ -71,24 +71,29 @@ class BudgetRewardConfig:
 
 
 def validate_cost_reward_config(config: Optional[dict]) -> None:
-    """Check that an enabled cost reward charges a retrieval cost.
+    """Reject declaration couplings without a retrieval cost.
 
     Args:
-        config: The cost_reward config block, or None when absent.
+        config: cost_reward config block, or None when absent.
 
     Raises:
         ValueError: If the cost reward is enabled with
-            cost_in_advantage <= 0, since the reward would then pay
-            for retrieval.
+            cost_in_advantage <= 0 while gamma or delta is nonzero.
     """
     cfg = config or {}
     if not cfg.get("enabled", False):
         return
-    if float(cfg.get("cost_in_advantage", 0.0)) <= 0:
+    if float(cfg.get("cost_in_advantage", 0.0)) > 0:
+        return
+    defaults = BudgetRewardConfig()
+    gamma = float(cfg.get("gamma", defaults.gamma))
+    delta = float(cfg.get("delta", defaults.delta))
+    if gamma != 0 or delta != 0:
         raise ValueError(
             "cost_reward.enabled=true requires "
-            "cost_reward.cost_in_advantage>0, the per-call cost is "
-            "applied only in the GRPO advantage"
+            "cost_reward.cost_in_advantage>0 unless gamma and delta "
+            "are both 0, the per-call cost is applied only in the GRPO "
+            "advantage"
         )
 
 
