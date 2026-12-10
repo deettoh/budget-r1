@@ -1,4 +1,4 @@
-"""Unit tests for the resume checkpoint finder."""
+"""Unit tests for the resume and best-checkpoint helpers."""
 
 import os
 import tempfile

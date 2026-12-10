@@ -206,9 +206,9 @@ R = R_answer + λ·recall
 implemented in `search_r1/budgeting.py`, where `R_answer` is the answer reward,
 `N` is the number of retrieval calls a rollout made, `k` is the budget it
 declared, `k_gold` is the question's gold budget, and `recall` is the
-fraction of gold passages its retrievals returned. Both penalties tie the
-declaration to behavior, since one charges for budget declared and left unused
-and the other for declaring below the question's gold budget.
+fraction of gold passages its retrievals returned. The γ penalty ties the
+declaration to behavior by charging for budget declared and left unused, and
+the δ penalty charges for declaring below the question's gold budget.
 
 The retrieval cost is group-normalized and subtracted from the GRPO advantage.
 For rollout `i` in group `g`,
@@ -394,9 +394,8 @@ ties broken in favor of the later checkpoint.
 - A cross-entropy loss at the digit position supervises the declared budget
   alongside the scalar reward, because a scalar penalty moves the mean
   declaration but doesn't vary it per question.
-- Token cost is measured and reported but isn't charged, since only retrieval
-  calls are priced, and the token saving is a downstream effect of issuing
-  fewer of them.
+- Token cost is measured and reported but isn't charged, since the token
+  saving is a downstream effect of issuing fewer retrieval calls.
 
 ## Limitations
 

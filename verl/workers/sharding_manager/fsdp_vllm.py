@@ -34,7 +34,7 @@ logger.setLevel(os.getenv('VERL_PPO_LOGGING_LEVEL', 'WARN'))
 
 
 def _to_hf_name(peft_name: str) -> str:
-    """Rewrite a PEFT/FSDP param name to the HF name vLLM expects."""
+    """Map a PEFT/FSDP param name to the HF name that vLLM expects."""
     name = strip_fsdp_prefix(peft_name)
     name = name.replace('base_model.model.', '')
     name = name.replace('.base_layer.', '.')
@@ -86,7 +86,6 @@ class FSDPVLLMShardingManager(BaseShardingManager):
             instead of through merge_adapter, which would desync the
             FSDP flat param and crash the next forward.
         """
-        # map base-weight id to its lora layer
         # capture the 4-bit quant_state to dequantize before the merge
         layers = {}
         quant = {}

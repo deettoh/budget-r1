@@ -121,7 +121,7 @@ def logprobs_and_entropy_from_logits_chunked(
     """Return per-token log-prob and entropy over checkpointed chunks.
 
     Args:
-        logits: Tensor whose last dim is the vocabulary.
+        logits: Logits over the vocabulary in the last dim.
         labels: Integer label per token.
         chunk_size: Tokens per chunk.
 

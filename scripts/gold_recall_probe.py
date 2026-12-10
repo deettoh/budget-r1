@@ -83,12 +83,13 @@ def _oracle_recall_at_k(
     Args:
         owner: (example index, gold title) per oracle query.
         oracle_titles: Retrieved titles for each oracle query.
-        num_examples: Example count the mean is taken over.
+        num_examples: Count of probed examples.
         k: Cutoff applied to each retrieved list.
 
     Returns:
-        Mean over examples of the fraction of gold passages whose
-        title appears in the top-k of the query that targets it.
+        Fraction of gold passages whose title appears in the top-k of
+        the query that targets it, averaged over examples with at least
+        one oracle query.
     """
     hits = [0] * num_examples
     total = [0] * num_examples

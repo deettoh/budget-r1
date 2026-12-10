@@ -1,11 +1,11 @@
-"""Rewrite eval prompts for the no-RAG and naive-RAG baselines."""
+"""Rewrite eval prompts for the closed-book and naive-RAG baselines."""
 
 import argparse
 
 
 # mirrors the Search-R1 template so retrieval is the only change
 def make_closedbook_prefix(question: str) -> str:
-    """Return the no-RAG closed-book prompt for one question."""
+    """Return the closed-book prompt for one question."""
     return (
         "Answer the given question. "
         "You must conduct reasoning inside <think> and </think> "

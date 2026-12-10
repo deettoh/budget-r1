@@ -178,7 +178,7 @@ retriever:
 budget_planner:
   enabled: false
   max_budget: 5
-  forced_exec:  # train-only, blocks answers before k until until_step
+  forced_exec:  # train-only block on answers before k until until_step
     enabled: false
     until_step: 0
     min_searches: 0  # forced-search floor, 0 = off
@@ -189,7 +189,7 @@ cost_reward:
   delta: 0.0  # under-declaration floor, 0 = off
   answer_metric: em  # em | f1 | em_f1
   max_budget: ${budget_planner.max_budget}
-  grounding: {enabled: false, lam: 0.0}  # adds lam * gold-title recall
+  grounding: {enabled: false, lam: 0.0}  # reward bonus of lam * gold-title recall
   cost_in_advantage: 0.0  # z(cost) in advantage, >0 if enabled with gamma or delta
 
 algorithm:
@@ -218,10 +218,10 @@ trainer:
   critic_warmup: 0
   default_hdfs_dir: ~/experiments/gsm8k/ppo/${trainer.experiment_name}
   default_local_dir: checkpoints/${trainer.project_name}/${trainer.experiment_name}
-  val_do_sample: false  # sample val, false = greedy
-  best_by_calibration: false  # select actor/best by calibration
-  resume_from_latest: false  # warm-restart from latest global_step_N
-  dump_val_text: false  # add trace text and index to the val_only dump
+  val_do_sample: false  # sampled validation, false = greedy
+  best_by_calibration: false  # actor/best chosen by calibration, false = by val F1
+  resume_from_latest: false  # warm restart from the latest global_step_N
+  dump_val_text: false  # trace text and index in the val_only dump
 
 max_turns: 10
 do_search: true

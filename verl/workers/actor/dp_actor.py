@@ -370,7 +370,7 @@ class DataParallelPPOActor(BasePPOActor):
                 # compute policy loss
                 policy_loss = pg_loss - entropy_loss * entropy_coeff
 
-                # entropy bonus on the declaration span, 0 = baseline
+                # entropy bonus on the declaration span, 0 = off
                 if (
                     budget_mask is not None
                     and budget_entropy_coeff != 0.0

@@ -44,7 +44,7 @@ drop `lora.adapter_path`.
 To train an ablation, apply its overrides from the comment block in
 `train_grpo_budget.sh`. The cost-only ablation also needs
 `budget_planner.enabled=false`, `cost_reward.gamma=0`, `cost_reward.delta=0`,
-the native parquet, and the native warm start.
+the `data/thesis_rl_control` parquet, and the control warm start.
 
 ## Build the comparison table
 

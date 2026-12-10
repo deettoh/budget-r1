@@ -196,8 +196,7 @@ def paired_bootstrap_ci(
 
     Returns:
         The observed difference and its CI bounds. Each resample
-        applies one index draw to both conditions, so the test is
-        paired.
+        applies the same index draw to both conditions.
 
     Raises:
         ValueError: Inputs of unequal length or empty inputs.
@@ -277,7 +276,6 @@ def mcnemar(
     return McNemarResult(wins, losses, p_value, alpha)
 
 
-# needs trainer.dump_val_text=true, which writes extra_info.index
 def load_dump(path: str) -> list[dict]:
     """Return the per-sample records of a val_only dump.
 

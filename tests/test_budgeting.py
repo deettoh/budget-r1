@@ -360,7 +360,6 @@ class CostInAdvantageRewardTest(unittest.TestCase):
         self.assertTrue(math.isclose(score, 1.0 + 0.25 - 0.03))
 
     def test_declare_down_escape_costs_more_than_gamma_saves(self):
-        # delta > gamma, so under-declaring saves gamma but pays delta
         cfg = BudgetRewardConfig(gamma=0.01, delta=0.02)
         common = dict(
             answer_score=0.0,

@@ -1,4 +1,4 @@
-"""Unit tests for prompt-prefix shape and ``derive_gold_budget``."""
+"""Unit tests for the thesis_qa dataset builder."""
 
 import unittest
 

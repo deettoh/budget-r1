@@ -96,7 +96,6 @@ class BuildRowsTest(unittest.TestCase):
 
 class GoldBudgetLabelTest(unittest.TestCase):
     def test_gold_label_used_in_tag(self):
-        # gold mode declares gold_budget 4 instead of the 2 calls made
         records = [_trace("Q?", "<answer>x</answer>", calls=2, gold=4)]
         treatment, _ = bsd.build_rows(records, budget_label="gold")
         self.assertTrue(

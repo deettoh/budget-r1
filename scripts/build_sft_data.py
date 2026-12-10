@@ -130,8 +130,8 @@ def _resolve_budget(rec: dict, budget_label: str) -> int:
 
     Args:
         rec: One trace record from the dump.
-        budget_label: used for the trace's own search count or gold
-            for the extra-info gold budget.
+        budget_label: ``used`` for the trace's own search count or
+            ``gold`` for the gold_budget field.
 
     Returns:
         The budget to declare, clamped to the valid range.
@@ -168,7 +168,7 @@ def upsample_records(
         records: Train-partition records to upsample, read but not
             mutated.
         budget_label: Selector passed to _resolve_budget for grouping.
-        max_factor: Cap on how far a group may grow, as a multiple of
+        max_factor: Cap on how far a group may grow as a multiple of
             its own size. Non-positive returns the input unchanged.
         seed: Seed for the per-group shuffle.
 
@@ -304,7 +304,7 @@ def build_rows(
     return treatment, control
 
 
-# both arms share one partition, so each question is in one split
+# both arms use the same partition, so each question is in one split
 def split_train_val(n: int, seed: int) -> tuple[list, list]:
     """Return (train_idx, val_idx) with VAL_FRACTION held out."""
     idx = list(range(n))

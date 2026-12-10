@@ -71,7 +71,7 @@ class LLMGenerationManager:
         )['input_ids']
 
     def _postprocess_responses(self, responses: torch.Tensor) -> torch.Tensor:
-        """Process responses to stop at search operation or answer operation."""
+        """Truncate each response after its first stop tag."""
         responses_str = self.tokenizer.batch_decode(
             responses, 
             skip_special_tokens=True
@@ -254,7 +254,7 @@ class LLMGenerationManager:
             gen_batch: Prompt batch to roll out.
             initial_input_ids: Prompt token ids.
             force_search_active: Train-only forced-execution switch,
-                False in eval to measure unforced adaptivity.
+                False in eval.
 
         Returns:
             DataProto with the responses, masks and rollout statistics.
@@ -473,18 +473,18 @@ class LLMGenerationManager:
         NOTE penalty_for_invalid is not included in observation shown to the LLM
         
         Args:
-            envs: List of environment instances
             predictions: List of action predictions
             pad_token: Token to use for padding
             declared_budgets: Per-row declared k, updated in place.
             search_counts: Per-row executed searches, updated in place.
             blocked_search_counts: Per-row searches blocked by the cap,
                 updated in place.
-            force_search_active: Whether forced execution is on, which
-                blocks early answers and raises the cap to min_searches.
+            force_search_active: Forced-execution switch for blocking
+                early answers and raising the cap to min_searches.
             
         Returns:
-            List of observation strings
+            Tuple of observation strings, done flags, valid-action flags
+            and search flags.
         """
         cur_actions, contents = self.postprocess_predictions(predictions)
         next_obs, dones, valid_action, is_search = [], [], [], []
@@ -635,13 +635,13 @@ If I want to give the final answer, I should put the answer between <answer> and
         self, predictions: List[Any]
     ) -> Tuple[List[Optional[str]], List[str]]:
         """
-        Process (text-based) predictions from llm into actions and validity flags.
+        Parse each prediction into its action tag and tag content.
         
         Args:
             predictions: List of raw predictions
             
         Returns:
-            Tuple of (actions list, validity flags list)
+            Tuple of (actions list, contents list)
         """
         actions = []
         contents = []

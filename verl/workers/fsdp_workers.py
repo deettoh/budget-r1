@@ -342,7 +342,7 @@ class ActorRolloutRefWorker(Worker):
         # TODO: add more optimizer args into config
         if self._is_actor:
             from verl.utils.torch_functional import get_constant_schedule_with_warmup
-            # adapters only, so the frozen base has no optimizer state
+            # adapters only, so the base doesn't need optimizer state
             if should_wrap_lora:
                 optim_params = [
                     p for p in actor_module_fsdp.parameters()

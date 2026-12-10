@@ -181,7 +181,6 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0,
         response_length = responses.size(-1)
         attention_mask = data.batch["attention_mask"]
         response_mask = attention_mask[:, -response_length:]
-        # group-normalized cost in the advantage, when coeff>0
         cost = None
         if cost_coeff > 0 and "valid_search_count" in data.batch:
             cost = data.batch["valid_search_count"]

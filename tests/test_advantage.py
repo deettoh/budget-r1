@@ -3,7 +3,6 @@
 import unittest
 
 import numpy as np
-# needs torch, which the HPC base env has
 import torch
 
 from verl.trainer.ppo.core_algos import (
@@ -28,7 +27,6 @@ class GroupZscoreTest(unittest.TestCase):
         z = _group_zscore(values, index, epsilon=1e-6)
         self.assertAlmostEqual(float(z[:2].mean()), 0.0, places=4)
         self.assertAlmostEqual(float(z[2:].mean()), 0.0, places=4)
-        # lower-cost sample in each group is below its group mean
         self.assertLess(float(z[0]), float(z[1]))
         self.assertLess(float(z[2]), float(z[3]))
 
@@ -47,7 +45,6 @@ class AdvantageCostTest(unittest.TestCase):
         mask = torch.ones(4, 3)
         index = np.array(["a", "a", "b", "b"])
         base, _ = compute_grpo_outcome_advantage(rewards, mask, index)
-        # passing cost with coeff 0 must not change anything
         cost = torch.tensor([1.0, 4.0, 2.0, 3.0])
         off, _ = compute_grpo_outcome_advantage(
             rewards, mask, index, cost=cost, cost_coeff=0.0
@@ -68,7 +65,6 @@ class AdvantageCostTest(unittest.TestCase):
         self.assertGreater(cheap, pricey)
 
     def test_all_fail_group_gives_zero_cost_gradient(self):
-        # the gate stops cost from ranking an all-fail group
         rewards = _rewards_from_scores([0.0, 0.0, 0.0])
         mask = torch.ones(3, 3)
         index = np.array(["q", "q", "q"])
@@ -79,7 +75,6 @@ class AdvantageCostTest(unittest.TestCase):
         self.assertTrue(torch.allclose(adv, torch.zeros_like(adv)))
 
     def test_gate_keeps_cost_tiebreak_for_scoring_rollouts(self):
-        # cost ranks the correct rollouts and skips the failed one
         rewards = _rewards_from_scores([1.0, 1.0, 0.0])
         mask = torch.ones(3, 3)
         index = np.array(["q", "q", "q"])

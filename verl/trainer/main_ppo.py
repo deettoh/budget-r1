@@ -383,7 +383,6 @@ def main(config):
         )
 
         # this is for local ray cluster
-        # keep Ray's object store off /dev/shm which HPC restricts
         # raise the spill guard so a shared /tmp at 95% won't SIGBUS
         ray.init(
             address="local",

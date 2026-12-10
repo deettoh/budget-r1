@@ -107,16 +107,15 @@ def compute_gae_advantage_return(token_level_rewards: torch.Tensor, values: torc
     return advantages, returns
 
 
-# NOTE(sgm): this implementation only consider outcome supervision, where the reward is a scalar.
 def _group_zscore(
     values: torch.Tensor, index: torch.Tensor, epsilon: float
 ) -> torch.Tensor:
-    """Return per-sample within-group z-scores, as GRPO scales scores.
+    """Return per-sample within-group z-scores as GRPO scales scores.
 
     Args:
         values: Per-sample values to normalize.
         index: Group id of each sample.
-        epsilon: Added to the standard deviation.
+        epsilon: Standard-deviation offset.
 
     Returns:
         Z-scores, with value / (1 + epsilon) for a singleton group.
@@ -138,6 +137,7 @@ def _group_zscore(
     return out
 
 
+# NOTE(sgm): this implementation only consider outcome supervision, where the reward is a scalar.
 def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
                                    eos_mask: torch.Tensor,
                                    index: torch.Tensor,
@@ -155,7 +155,8 @@ def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
         cost: optional per-sample scalar cost (e.g. retrieval calls).
             With ``cost_coeff`` > 0 its within-group z-score is
             subtracted from the advantage of each rollout with
-            positive reward. None keeps the upstream advantage.
+            positive reward. None leaves the reward z-score as the
+            advantage.
         cost_coeff: weight on the cost z-score, 0 to disable.
 
     Returns:
@@ -190,7 +191,7 @@ def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
             scores[i] = (scores[i] - id2mean[index[i]]) / (id2std[index[i]] + epsilon)
         if cost is not None and cost_coeff > 0:
             cost_z = _group_zscore(cost.float(), index, epsilon)
-            # gate on reward>0 so all-fail groups get no cost signal
+            # gate on reward>0 so all-fail groups skip the cost signal
             cost_z = cost_z * (raw_scores > 0).to(cost_z.dtype)
             scores = scores - cost_coeff * cost_z
         scores = scores.unsqueeze(-1).tile([1, response_length]) * eos_mask

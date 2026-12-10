@@ -41,7 +41,6 @@ class ExtractSolutionTest(unittest.TestCase):
         self.assertEqual(qa_metrics.extract_solution(solution), "Paris")
 
     def test_returns_none_when_only_prompt_example(self):
-        # the prompt example is the only <answer> span
         text = f"... {_PROMPT_EXAMPLE} ..."
         self.assertIsNone(qa_metrics.extract_solution(text))
 
@@ -76,7 +75,6 @@ class F1ScoreTest(unittest.TestCase):
         self.assertEqual(qa_metrics.f1_score("Paris", "Madrid"), 0.0)
 
     def test_takes_max_across_gold_list(self):
-        # worse gold first, perfect gold second
         self.assertAlmostEqual(
             qa_metrics.f1_score("Paris", ["Madrid", "paris"]),
             1.0,
@@ -98,7 +96,6 @@ class ComputeQaMetricsTest(unittest.TestCase):
 
 class CesTest(unittest.TestCase):
     def test_ces_formula(self):
-        # CES = F1*1000/TTC, here 0.5*1000/1000 = 0.5
         ces = qa_metrics.cost_efficiency_score(0.5, 1000)
         self.assertAlmostEqual(ces, 0.5)
 

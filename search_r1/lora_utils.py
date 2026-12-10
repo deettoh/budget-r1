@@ -17,12 +17,11 @@ def strip_fsdp_prefix(name: str) -> str:
 def insert_adapter_name(
     state_dict: dict, adapter_name: str = "default"
 ) -> dict:
-    """Return a new dict with adapter names restored in lora keys.
+    """Return a new dict with PEFT-stripped adapter names restored.
 
     Args:
-        state_dict: Saved adapter weights, read but not mutated.
-        adapter_name: Name to reinsert into each lora key. PEFT strips
-            it on save, and plain load_state_dict needs it back.
+        state_dict: Saved adapter weights.
+        adapter_name: Name to reinsert into each lora key.
 
     Returns:
         A new dict with the same values under restored key names.
@@ -45,7 +44,7 @@ def resolve_adapter_path(
     """Return a validated adapter dir to resume from, else None.
 
     Args:
-        lora_config: The lora config block, or None when absent.
+        lora_config: LoRA config block, or None when absent.
 
     Returns:
         The expanded adapter directory, or None when no path is set.

@@ -8,7 +8,7 @@ import shutil
 # expected upstream part sizes, checked to validate and to resume
 _PART_AA_BYTES = 42_949_672_960
 _PART_AB_BYTES = 21_609_402_413
-_INDEX_TOTAL_BYTES = _PART_AA_BYTES + _PART_AB_BYTES  # 64,559,075,373
+_INDEX_TOTAL_BYTES = _PART_AA_BYTES + _PART_AB_BYTES
 
 _COPY_BUF_BYTES = 64 * 1024 * 1024
 _INDEX_OUT = "e5_Flat.index"

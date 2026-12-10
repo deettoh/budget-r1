@@ -15,7 +15,6 @@
 mkdir -p logs
 mkdir -p data
 
-# budget-aware arm declares <budget>k</budget> before reasoning
 python scripts/data_process/thesis_qa.py \
     --mode rl \
     --require_budget \
@@ -25,7 +24,6 @@ python scripts/data_process/thesis_qa.py \
     --max_train_per_budget 10000 \
     --seed 42
 
-# control arm with the native Search-R1 prompt
 python scripts/data_process/thesis_qa.py \
     --mode rl \
     --local_dir data/thesis_rl_control \
@@ -33,7 +31,6 @@ python scripts/data_process/thesis_qa.py \
     --max_train_per_budget 10000 \
     --seed 42
 
-# exits nonzero when a data source has no gold_titles
 python scripts/verify_gold_titles.py --parquet data/thesis_rl_budgetfirst/train.parquet
 
 python scripts/verify_gold_titles.py --parquet data/thesis_rl_budgetfirst/test.parquet
