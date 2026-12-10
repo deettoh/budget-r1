@@ -51,7 +51,6 @@ def _retrieve_passages(
     """Return one passage block per question from the IVF index."""
     from search_r1.search.retrieval_server import Config, get_retriever
 
-    # the index file stores nprobe 512
     retriever = get_retriever(Config(
         retrieval_method=args.retriever_name,
         retrieval_topk=args.topk,

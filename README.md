@@ -323,11 +323,8 @@ python3 search_r1/search/index_builder.py --retrieval_method e5 \
 ```
 
 The builder names its output `e5_IVF4096,PQ192x8.index`, so rename it to
-`retrieval_data/e5_IVF.index`. Then write nprobe 512 into the index file with
-
-```bash
-python3 scripts/set_nprobe.py --index retrieval_data/e5_IVF.index --nprobe 512
-```
+`retrieval_data/e5_IVF.index`. Every search probes 32 of the 4096 lists, as
+in all the reported runs, whatever nprobe the index file stores.
 
 Data preparation and the analysis scripts run on CPU. `thesis_qa.py` needs
 `datasets`, both `verify_gold_titles.py` and `build_sft_data.py` need

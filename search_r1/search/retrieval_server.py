@@ -15,6 +15,16 @@ import uvicorn
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+# value used in the thesis runs
+IVF_NPROBE = 32
+
+
+def set_ivf_nprobe(index: faiss.Index, nprobe: int) -> None:
+    """Set nprobe on an IVF index and leave other index types as is."""
+    if isinstance(index, faiss.IndexIVF):
+        index.nprobe = nprobe
+
+
 def load_corpus(corpus_path: str):
     """Load the JSONL corpus into a list of dicts.
 
@@ -218,17 +228,12 @@ class DenseRetriever(BaseRetriever):
     def __init__(self, config):
         super().__init__(config)
         self.index = faiss.read_index(self.index_path)
+        set_ivf_nprobe(self.index, config.faiss_nprobe)
         if config.faiss_gpu:
             co = faiss.GpuMultipleClonerOptions()
             co.useFloat16 = True
             co.shard = True
             self.index = faiss.index_cpu_to_all_gpus(self.index, co=co)
-
-        # freeze nprobe so IVF recall is identical across conditions
-        nprobe = getattr(config, 'faiss_nprobe', None)
-        if nprobe is not None:
-            faiss.ParameterSpace().set_index_parameter(
-                self.index, 'nprobe', nprobe)
 
         self.corpus = load_corpus(self.corpus_path)
         self.encoder = Encoder(
@@ -316,7 +321,7 @@ class Config:
         retrieval_query_max_length: int = 256,
         retrieval_use_fp16: bool = False,
         retrieval_batch_size: int = 128,
-        faiss_nprobe: Optional[int] = None
+        faiss_nprobe: int = IVF_NPROBE
     ):
         self.retrieval_method = retrieval_method
         self.retrieval_topk = retrieval_topk
@@ -386,8 +391,8 @@ if __name__ == "__main__":
     parser.add_argument("--retriever_model", type=str, default="intfloat/e5-base-v2", help="Path of the retriever model.")
     parser.add_argument('--faiss_gpu', action='store_true', help='Use GPU for computation')
     parser.add_argument(
-        "--nprobe", type=int, default=None,
-        help="IVF cells to probe; frozen across conditions.")
+        "--nprobe", type=int, default=IVF_NPROBE,
+        help="Number of IVF lists to probe per search.")
 
     args = parser.parse_args()
     
