@@ -32,11 +32,13 @@ class GroupZscoreTest(unittest.TestCase):
         self.assertLess(float(z[0]), float(z[1]))
         self.assertLess(float(z[2]), float(z[3]))
 
-    def test_singleton_group_gets_zero(self):
-        values = torch.tensor([5.0])
-        index = np.array(["solo"])
-        z = _group_zscore(values, index, epsilon=1e-6)
-        self.assertAlmostEqual(float(z[0]), 0.0, places=4)
+    def test_singleton_group_keeps_its_scaled_value(self) -> None:
+        value = 5.0
+        epsilon = 1e-6
+        z = _group_zscore(
+            torch.tensor([value]), np.array(["solo"]), epsilon=epsilon)
+        self.assertAlmostEqual(
+            float(z[0]), value / (1 + epsilon), places=4)
 
 
 class AdvantageCostTest(unittest.TestCase):
